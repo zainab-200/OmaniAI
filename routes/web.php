@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AssistantController;
+use App\Http\Controllers\DeveloperController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -19,6 +20,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
+
+    Route::get('developers', DeveloperController::class)->name('developers');
 
     Route::get('assistant', [AssistantController::class, 'show'])->name('assistant');
     Route::post('assistant/chat', [AssistantController::class, 'chat'])

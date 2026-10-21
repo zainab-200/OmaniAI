@@ -95,7 +95,7 @@ const en = {
     developers: {
         title: 'Built for developers',
         subtitle: 'Call OmaniAI from any language with a simple HTTPS request.',
-        notice: 'Preview: this endpoint is not available yet.',
+        notice: 'In testing — runs only locally (localhost) for now and is not deployed yet. Sign in and open Developers for the full guide.',
         points: ['Versioned endpoints under /api/v1', 'Bearer API keys you control', 'Predictable JSON responses and errors'],
     },
     cta: {
@@ -119,6 +119,7 @@ const en = {
         nav: {
             dashboard: 'Dashboard',
             assistant: 'Text assistant',
+            developers: 'Developers',
             users: 'Users',
             home: 'Home page',
         },
@@ -144,7 +145,7 @@ const en = {
         },
         tools: {
             title: 'AI tools',
-            notice: 'Tools open here as soon as they launch. Nothing below is active yet.',
+            notice: 'Tools marked "In testing" already work locally and are still being tested. The others are not active yet.',
         },
         admin: {
             title: 'Administration',
@@ -186,6 +187,114 @@ const en = {
         genericError: 'Something went wrong. Please try again.',
         historyNote: 'Conversations are not saved. They disappear when you leave or refresh the page.',
         disclaimer: 'AI can make mistakes. Check important information.',
+    },
+    docs: {
+        pageTitle: 'Developers',
+        title: 'Developer guide',
+        description: 'Everything you need to call OmaniAI from your own server or application.',
+        localBanner: {
+            title: 'Local only (localhost)',
+            body: 'The API currently runs only on this computer at :url. It cannot be reached from the internet or from other devices until OmaniAI is deployed to a server.',
+        },
+        aiNotConfigured:
+            'The AI provider key is not set on this server yet, so /ai/chat currently answers 503 "ai_unavailable". Authentication, validation and limits already work.',
+        summary: {
+            title: 'Your account',
+            remaining: ':count of :limit requests left today',
+            keys: ':count of :max API keys',
+            manageKeys: 'Manage API keys',
+        },
+        quickstart: {
+            title: 'Quick start',
+            steps: [
+                { title: 'Create an API key', description: 'Go to Settings → API keys and copy the key (it is shown only once).' },
+                { title: 'Send a request', description: 'Call POST /ai/chat with your key in the Authorization header.' },
+                { title: 'Read the reply', description: 'The answer is in data.reply; token usage is in usage.' },
+            ],
+        },
+        baseUrl: { title: 'Base URL', description: 'All endpoints are relative to this address.' },
+        auth: {
+            title: 'Authentication',
+            description: 'Send your key in the Authorization header of every request:',
+            note: 'Requests without a valid key get 401. Keys stop working when revoked or when the account is suspended.',
+        },
+        endpoints: {
+            title: 'Endpoints',
+            chat: { title: 'Text assistant', description: 'Ask questions, summarize text or write content.' },
+            usage: { title: 'Usage', description: "Today's usage and limits for the key's account." },
+            fieldsTitle: 'Request fields',
+            columns: { field: 'Field', type: 'Type', required: 'Required', description: 'Description' },
+            yes: 'Yes',
+            no: 'No',
+            fields: {
+                message: 'The text to send (up to :max characters).',
+                task: 'Mode: "chat" (default), "summarize" or "write".',
+                history: 'Optional earlier messages (up to :max), each { "role": "user" | "assistant", "content": "..." }.',
+            },
+            request: 'Request',
+            response: 'Response (200)',
+        },
+        errors: {
+            title: 'Errors',
+            description: 'Every error has the same JSON shape: { "error": { "code", "message", "details"? } }.',
+            columns: { status: 'HTTP', code: 'Code', meaning: 'Meaning', action: 'What to do' },
+            rows: [
+                {
+                    status: '401',
+                    code: 'unauthenticated',
+                    meaning: 'Missing, invalid or revoked key.',
+                    action: 'Check the Authorization header and the key.',
+                },
+                {
+                    status: '403',
+                    code: 'account_inactive',
+                    meaning: 'Account suspended or email not verified.',
+                    action: 'Verify the email or contact support.',
+                },
+                { status: '403', code: 'forbidden', meaning: 'The key lacks permission.', action: 'Create a new key.' },
+                { status: '404', code: 'not_found', meaning: 'Unknown endpoint.', action: 'Check the URL.' },
+                { status: '405', code: 'method_not_allowed', meaning: 'Wrong HTTP method.', action: 'Use POST for /ai/chat, GET for /usage.' },
+                {
+                    status: '422',
+                    code: 'validation_failed',
+                    meaning: 'Invalid request data (see details).',
+                    action: 'Fix the fields listed in details.',
+                },
+                { status: '429', code: 'rate_limited', meaning: 'Too many requests for this key.', action: 'Wait for Retry-After seconds.' },
+                { status: '429', code: 'daily_limit_reached', meaning: 'Daily limit reached.', action: 'Retry after Retry-After (next day).' },
+                { status: '502 / 503', code: 'ai_unavailable', meaning: 'AI provider unavailable or not configured.', action: 'Retry later.' },
+                { status: '504', code: 'ai_timeout', meaning: 'AI provider took too long.', action: 'Retry, or send a shorter text.' },
+                { status: '500', code: 'internal_error', meaning: 'Unexpected server error.', action: 'Retry later.' },
+            ],
+        },
+        limits: {
+            title: 'Limits',
+            perMinute: ':count requests per minute per key',
+            daily: ':count requests per day per account (website + API, all keys combined)',
+            message: 'Message: up to :count characters',
+            history: 'History: up to :count messages',
+            reply: 'Reply: up to :count tokens — longer replies are cut and return "truncated": true',
+            keys: 'Up to :count keys per account',
+        },
+        examples: {
+            title: 'Code examples',
+            note: 'Replace YOUR_API_KEY with your own key. Run these on a server — never put a key in browser or mobile app code.',
+            copy: 'Copy',
+            copied: 'Copied',
+        },
+        security: {
+            title: 'Security best practices',
+            points: [
+                'Store the key in an environment variable on your server, not in source code.',
+                'Never call the API from browser JavaScript: the key would be visible to anyone. (Browser calls are blocked by CORS.)',
+                'Use a separate key per application, and revoke a key immediately if it may have leaked.',
+                'Do not send passwords or other sensitive personal data in messages.',
+            ],
+        },
+        comingSoon: {
+            title: 'Coming soon',
+            description: 'These API features are planned but not available yet, so there are no examples for them.',
+        },
     },
     admin: {
         users: {

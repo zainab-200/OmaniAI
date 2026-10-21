@@ -24,7 +24,8 @@ export type ServiceStatus = keyof Messages['status'];
 type Groups = Messages['services']['groups'];
 export type ServiceGroupKey = keyof Groups;
 
-export type ServiceItem = { icon: LucideIcon; status: ServiceStatus };
+/** href is only set for tools that actually work (status "testing" or later). */
+export type ServiceItem = { icon: LucideIcon; status: ServiceStatus; href?: string };
 
 export const serviceGroups: {
     [G in ServiceGroupKey]: { icon: LucideIcon; items: { [I in keyof Groups[G]['items']]: ServiceItem } };
@@ -33,7 +34,7 @@ export const serviceGroups: {
         icon: User,
         items: {
             // Built and wired to Kimi; becomes "available" only after a successful test with a real key.
-            textAssistant: { icon: MessageSquareText, status: 'testing' },
+            textAssistant: { icon: MessageSquareText, status: 'testing', href: '/assistant' },
             documents: { icon: FileText, status: 'soon' },
             images: { icon: ImageIcon, status: 'planned' },
             video: { icon: Clapperboard, status: 'planned' },
@@ -43,15 +44,18 @@ export const serviceGroups: {
         icon: Building2,
         items: {
             dataAnalysis: { icon: BarChart3, status: 'soon' },
-            integration: { icon: Plug, status: 'inDevelopment' },
+            // Integration = the public API, which works locally.
+            integration: { icon: Plug, status: 'testing', href: '/developers' },
             automation: { icon: Workflow, status: 'planned' },
         },
     },
     developers: {
         icon: Code2,
         items: {
-            restApi: { icon: Code2, status: 'inDevelopment' },
-            apiKeys: { icon: KeyRound, status: 'inDevelopment' },
+            // Work locally (localhost); "in testing" until a real Kimi test and deployment.
+            restApi: { icon: Code2, status: 'testing', href: '/developers' },
+            apiKeys: { icon: KeyRound, status: 'testing', href: '/settings/api-keys' },
+            // Limits work; the usage-log page comes in Stage 8.
             usage: { icon: Activity, status: 'inDevelopment' },
         },
     },

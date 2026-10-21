@@ -96,7 +96,7 @@ const ar: Messages = {
     developers: {
         title: 'مصمّمة للمطوّرين',
         subtitle: 'استدعِ OmaniAI من أي لغة برمجة بطلب HTTPS بسيط.',
-        notice: 'معاينة: هذه الواجهة غير متاحة بعد.',
+        notice: 'قيد التجربة — تعمل محلياً فقط (localhost) حالياً ولم تُنشر بعد. سجّل الدخول وافتح «المطوّرون» للدليل الكامل.',
         points: ['نقاط وصول بإصدارات تحت ‎/api/v1', 'مفاتيح API من نوع Bearer تتحكّم بها', 'استجابات وأخطاء JSON متوقّعة'],
     },
     cta: {
@@ -120,6 +120,7 @@ const ar: Messages = {
         nav: {
             dashboard: 'لوحة التحكم',
             assistant: 'المساعد النصي',
+            developers: 'المطوّرون',
             users: 'المستخدمون',
             home: 'الصفحة الرئيسية',
         },
@@ -145,7 +146,7 @@ const ar: Messages = {
         },
         tools: {
             title: 'أدوات الذكاء الاصطناعي',
-            notice: 'تُفتح الأدوات هنا فور إطلاقها. لا شيء مما يلي مفعّل بعد.',
+            notice: 'الأدوات المعلَّمة «قيد التجربة» تعمل محلياً وما زالت قيد التجربة، والبقية غير مفعّلة بعد.',
         },
         admin: {
             title: 'الإدارة',
@@ -182,6 +183,114 @@ const ar: Messages = {
         genericError: 'حدث خطأ. حاول مرة أخرى.',
         historyNote: 'المحادثات لا تُحفظ، وتختفي عند مغادرة الصفحة أو تحديثها.',
         disclaimer: 'قد يخطئ الذكاء الاصطناعي، فتحقّق من المعلومات المهمة.',
+    },
+    docs: {
+        pageTitle: 'المطوّرون',
+        title: 'دليل المطوّر',
+        description: 'كل ما تحتاجه لاستدعاء OmaniAI من خادمك أو تطبيقك.',
+        localBanner: {
+            title: 'محلي فقط (localhost)',
+            body: 'الواجهة تعمل حالياً على هذا الجهاز فقط على العنوان :url. لا يمكن الوصول إليها من الإنترنت أو من أجهزة أخرى حتى يتم نشر OmaniAI على خادم.',
+        },
+        aiNotConfigured:
+            'مفتاح مزوّد الذكاء الاصطناعي غير مضبوط على هذا الخادم بعد، لذلك يرجع /ai/chat حالياً الخطأ ai_unavailable (رمز HTTP هو 503). المصادقة والتحقق والحدود تعمل الآن.',
+        summary: {
+            title: 'حسابك',
+            remaining: 'متبقٍ اليوم :count من :limit طلب',
+            keys: ':count من :max مفاتيح API',
+            manageKeys: 'إدارة مفاتيح API',
+        },
+        quickstart: {
+            title: 'البداية السريعة',
+            steps: [
+                { title: 'أنشئ مفتاح API', description: 'من الإعدادات ← مفاتيح API، وانسخ المفتاح (يظهر مرة واحدة فقط).' },
+                { title: 'أرسل طلباً', description: 'استدعِ POST /ai/chat مع المفتاح في ترويسة Authorization.' },
+                { title: 'اقرأ الرد', description: 'الإجابة في data.reply، واستهلاك التوكنز في usage.' },
+            ],
+        },
+        baseUrl: { title: 'العنوان الأساسي', description: 'كل نقاط الوصول تُضاف إلى هذا العنوان.' },
+        auth: {
+            title: 'المصادقة',
+            description: 'أرسل مفتاحك في ترويسة Authorization مع كل طلب:',
+            note: 'الطلبات بدون مفتاح صالح ترجع 401. ويتوقف المفتاح عند إلغائه أو عند تعليق الحساب.',
+        },
+        endpoints: {
+            title: 'نقاط الوصول',
+            chat: { title: 'المساعد النصي', description: 'اطرح الأسئلة، أو لخّص النصوص، أو اكتب المحتوى.' },
+            usage: { title: 'الاستخدام', description: 'استخدام اليوم والحدود لحساب صاحب المفتاح.' },
+            fieldsTitle: 'حقول الطلب',
+            columns: { field: 'الحقل', type: 'النوع', required: 'مطلوب', description: 'الوصف' },
+            yes: 'نعم',
+            no: 'لا',
+            fields: {
+                message: 'النص المُرسل (حتى :max حرف).',
+                task: 'الوضع: "chat" (الافتراضي) أو "summarize" أو "write".',
+                history: 'رسائل سابقة اختيارية (حتى :max)، كل واحدة { "role": "user" | "assistant", "content": "..." }.',
+            },
+            request: 'الطلب',
+            response: 'الرد (200)',
+        },
+        errors: {
+            title: 'الأخطاء',
+            description: 'كل خطأ له نفس الشكل: { "error": { "code", "message", "details"? } }.',
+            columns: { status: 'HTTP', code: 'الكود', meaning: 'المعنى', action: 'ماذا تفعل' },
+            rows: [
+                {
+                    status: '401',
+                    code: 'unauthenticated',
+                    meaning: 'المفتاح مفقود أو غير صالح أو ملغى.',
+                    action: 'تحقق من ترويسة Authorization ومن المفتاح.',
+                },
+                { status: '403', code: 'account_inactive', meaning: 'الحساب معلّق أو البريد غير مؤكَّد.', action: 'أكّد البريد أو تواصل مع الدعم.' },
+                { status: '403', code: 'forbidden', meaning: 'المفتاح لا يملك الصلاحية.', action: 'أنشئ مفتاحاً جديداً.' },
+                { status: '404', code: 'not_found', meaning: 'نقطة وصول غير موجودة.', action: 'تحقق من العنوان.' },
+                { status: '405', code: 'method_not_allowed', meaning: 'طريقة HTTP خاطئة.', action: 'استخدم POST لـ /ai/chat و GET لـ /usage.' },
+                {
+                    status: '422',
+                    code: 'validation_failed',
+                    meaning: 'بيانات الطلب غير صحيحة (راجع details).',
+                    action: 'صحّح الحقول المذكورة في details.',
+                },
+                { status: '429', code: 'rate_limited', meaning: 'طلبات كثيرة لهذا المفتاح.', action: 'انتظر عدد الثواني في Retry-After.' },
+                { status: '429', code: 'daily_limit_reached', meaning: 'وصلت للحد اليومي.', action: 'أعد المحاولة بعد Retry-After (اليوم التالي).' },
+                {
+                    status: '502 / 503',
+                    code: 'ai_unavailable',
+                    meaning: 'مزوّد الذكاء الاصطناعي غير متاح أو غير مضبوط.',
+                    action: 'أعد المحاولة لاحقاً.',
+                },
+                { status: '504', code: 'ai_timeout', meaning: 'تأخّر مزوّد الذكاء الاصطناعي في الرد.', action: 'أعد المحاولة، أو أرسل نصاً أقصر.' },
+                { status: '500', code: 'internal_error', meaning: 'خطأ غير متوقع في الخادم.', action: 'أعد المحاولة لاحقاً.' },
+            ],
+        },
+        limits: {
+            title: 'الحدود',
+            perMinute: ':count طلباً في الدقيقة لكل مفتاح',
+            daily: ':count طلب في اليوم لكل حساب (الموقع + الـ API، وكل المفاتيح معاً)',
+            message: 'الرسالة: حتى :count حرف',
+            history: 'المحادثة السابقة: حتى :count رسالة',
+            reply: 'الرد: حتى :count توكن، والرد الأطول يُختصر ويرجع "truncated": true',
+            keys: 'حتى :count مفاتيح لكل حساب',
+        },
+        examples: {
+            title: 'أمثلة الكود',
+            note: 'استبدل YOUR_API_KEY بمفتاحك. شغّل هذه الأمثلة على خادم، ولا تضع المفتاح أبداً في كود المتصفح أو تطبيقات الجوال.',
+            copy: 'نسخ',
+            copied: 'تم النسخ',
+        },
+        security: {
+            title: 'أفضل ممارسات الأمان',
+            points: [
+                'احفظ المفتاح في متغيّر بيئة على خادمك، وليس داخل الكود.',
+                'لا تستدعِ الـ API من JavaScript في المتصفح، لأن المفتاح سيظهر لأي شخص (والمتصفحات ممنوعة عبر CORS).',
+                'استخدم مفتاحاً منفصلاً لكل تطبيق، وألغِ المفتاح فوراً إذا احتمل تسرّبه.',
+                'لا ترسل كلمات مرور أو بيانات شخصية حساسة داخل الرسائل.',
+            ],
+        },
+        comingSoon: {
+            title: 'قريباً',
+            description: 'هذه ميزات API مخطّط لها وغير متاحة بعد، لذلك لا توجد لها أمثلة.',
+        },
     },
     admin: {
         users: {

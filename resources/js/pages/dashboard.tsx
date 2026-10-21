@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { format, useLocale } from '@/hooks/use-locale';
 import AppLayout from '@/layouts/app-layout';
 import { groupItems, serviceGroupKeys, serviceGroups } from '@/lib/services';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { BadgeCheck, Info, Settings, ShieldCheck, Users } from 'lucide-react';
@@ -95,18 +96,33 @@ export default function Dashboard() {
                                     <ul className="mt-4 divide-y">
                                         {groupItems(groupKey, t).map((item) => {
                                             const ItemIcon = item.icon;
-
-                                            return (
-                                                // Not links: no tool is usable yet. Becomes a link once its status is "available".
-                                                <li key={item.key} aria-disabled="true" className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                                                    <ItemIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                                            const content = (
+                                                <>
+                                                    <ItemIcon
+                                                        className={cn('mt-0.5 size-4 shrink-0', item.href ? 'text-primary' : 'text-muted-foreground')}
+                                                    />
                                                     <div className="min-w-0 flex-1">
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <span className="text-sm font-medium">{item.title}</span>
+                                                            <span className={cn('text-sm font-medium', item.href && 'group-hover:underline')}>
+                                                                {item.title}
+                                                            </span>
                                                             <StatusBadge status={item.status} />
                                                         </div>
                                                         <p className="text-muted-foreground mt-0.5 text-xs">{item.description}</p>
                                                     </div>
+                                                </>
+                                            );
+
+                                            return (
+                                                // Only tools that actually work have an href (see lib/services.ts); the rest are not links.
+                                                <li key={item.key} aria-disabled={item.href ? undefined : true} className="py-3 first:pt-0 last:pb-0">
+                                                    {item.href ? (
+                                                        <Link href={item.href} className="group flex items-start gap-3">
+                                                            {content}
+                                                        </Link>
+                                                    ) : (
+                                                        <div className="flex items-start gap-3">{content}</div>
+                                                    )}
                                                 </li>
                                             );
                                         })}
