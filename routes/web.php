@@ -12,7 +12,8 @@ Route::post('locale/{locale}', LocaleController::class)
     ->middleware('throttle:30,1')
     ->name('locale.update');
 
-Route::middleware(['auth'])->group(function () {
+// Product areas require a verified email (needed before issuing API keys later).
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
     })->name('dashboard');

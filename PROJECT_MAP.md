@@ -26,8 +26,12 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 | `app/Http/Middleware/SetLocale.php` | يقرأ اللغة من الجلسة (الافتراضية عربي) ويطبّقها على كل طلب |
 | `app/Http/Controllers/LocaleController.php` | يحفظ اللغة اللي يختارها المستخدم (`POST /locale/{ar\|en}`) |
 | `config/app.php` → `supported_locales` | اللغات المدعومة واتجاه كل وحدة (ar → rtl، en → ltr) |
-| `app/Models/User.php` | نموذج المستخدم |
-| `routes/web.php` | صفحات الموقع (`/` و `/dashboard`) |
+| `app/Models/User.php` | نموذج المستخدم: يشترط تأكيد البريد (`MustVerifyEmail`)، و`role` **ما يتعدّل من النماذج** |
+| `app/Enums/UserRole.php` | الأدوار: `user` و `admin` |
+| `app/Console/Commands/MakeAdmin.php` | `php artisan omaniai:make-admin email` يعطي صلاحية مدير، ومع `--revoke` يشيلها |
+| `app/Providers/AppServiceProvider.php` | قواعد كلمة المرور: 8 أحرف + حروف + أرقام، وفي الإنتاج زيادة: ما تكون مسرّبة |
+| `lang/ar/` و `lang/en/` و `lang/ar.json` | رسائل الخادم (التحقق، الدخول، كلمة المرور) ونصوص الإيميلات. الناقص بالعربي يرجع للإنجليزي |
+| `routes/web.php` | صفحات الموقع (`/` و `/dashboard`). لوحة التحكم تحت `auth` + `verified` |
 | `routes/auth.php` | مسارات الحسابات |
 | `routes/settings.php` | مسارات الإعدادات |
 | `resources/js/pages/` | صفحات React (welcome = الصفحة الرئيسية، dashboard، auth، settings) |
@@ -38,8 +42,8 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 | `resources/js/components/` | مكونات الواجهة، و`ui/` فيه مكونات أساسية بأسلوب shadcn/ui |
 | `resources/css/app.css` | ألوان الهوية (`primary`، `gold`، `sand`) للوضع الفاتح والداكن، والخطوط |
 | `resources/js/layouts/` | قوالب الصفحات (التطبيق، الدخول، الإعدادات) |
-| `database/migrations/` | جداول: users، password_reset_tokens، sessions، cache، jobs |
-| `tests/Feature/` | اختبارات الحسابات والإعدادات ولوحة التحكم |
+| `database/migrations/` | جداول: users (فيها `role`)، password_reset_tokens، sessions، cache، jobs |
+| `tests/Feature/` | اختبارات الحسابات والإعدادات ولوحة التحكم واللغة، و`Auth/AccountSecurityTest.php` لأمان الحسابات |
 | `.env` | الإعدادات والمفاتيح السرية، **ما ينرفع على Git** |
 | `.env.example` | نموذج الإعدادات بدون أسرار (ينرفع على Git) |
 
@@ -58,18 +62,23 @@ flowchart LR
 *لاحقاً (المرحلة 5 و6):* `routes/api.php` ← `/api/v1/ai/chat` ← `app/Services/AI` ← Kimi API.
 
 ## 4) المناطق الحساسة ⚠️
-- `app/Http/Controllers/Auth/` و `app/Http/Requests/Auth/LoginRequest.php`: الدخول وكلمات المرور وحدّ المحاولات.
+- `app/Http/Controllers/Auth/` و `app/Http/Requests/Auth/LoginRequest.php`: الدخول وكلمات المرور وحدّ المحاولات (5 محاولات بعدها قفل مؤقت).
+- `app/Models/User.php` → `role` و `$fillable`: لا تضيف `role` لـ `$fillable` أبداً.
+- `app/Providers/AppServiceProvider.php`: قواعد كلمة المرور.
 - `routes/auth.php`: حدود الطلبات `throttle` على تأكيد البريد.
 - `.env`: مفتاح التطبيق `APP_KEY` وبيانات قاعدة البيانات، وبعدين مفتاح Kimi.
 - `database/migrations/`: أي تعديل على الجداول.
 
 ## 5) ملاحظات
 - **حالة الخدمات** في الصفحة الرئيسية محددة في `serviceGroups` داخل `welcome.tsx`. غيّر الحالة لـ «متاح» بس لما الخدمة تشتغل فعلاً.
-- صفحات الدخول ولوحة التحكم والإعدادات نصوصها لين الحين إنجليزي (تتترجم في المرحلة 3 و4). رأس لوحة التحكم والقائمة الجانبية لين الحين فيهم كلاسات `left/right` تحتاج تحويل لـ RTL في المرحلة 4.
-- في 3 أخطاء TypeScript جاية مع Starter Kit في `login.tsx` و `register.tsx` و `reset-password.tsx` (أنواع `useForm`). ما توقف البناء، وتنصلح في المرحلة 3.
+- صفحات الحسابات والإعدادات صارت بالعربي والإنجليزي. **إطار لوحة التحكم** (`app-sidebar`، `app-header`، `breadcrumbs`، `nav-*`) لين الحين إنجليزي وفيه كلاسات `left/right`، وينصلح في المرحلة 4.
+- الإيميلات محلياً (`MAIL_MAILER=log`) تنكتب في `storage/logs/laravel.log` بدل ما تنرسل.
+- قالب الإيميل نفسه اتجاهه LTR حتى لو النص عربي (قالب Laravel الافتراضي).
+- رسالة «لم نجد مستخدماً بهذا البريد» في نسيت كلمة المرور تكشف إذا البريد مسجّل أو لا (سلوك Laravel الافتراضي). ممكن نخليها رسالة عامة قبل النشر.
+- `vendor/bin/pint --test` يطلع ملاحظات تنسيق في ملفات Starter Kit الأصلية، وهي مو أخطاء.
 - `dashboard.tsx` لين الحين صفحة Starter Kit الافتراضية، وتتبدّل في المرحلة 4.
 - `.github/workflows/` فيه إعدادات CI جاية مع Starter Kit، وما تشتغل إلا لو رفعنا المشروع على GitHub.
 - ما في `routes/api.php` لين الحين. ينضاف في المرحلة 6.
 
 ## 6) آخر تحديث
-2026-10-21: المرحلة 2 (الهوية واللغتين والصفحة الرئيسية).
+2026-10-21: المرحلة 3 (الحسابات: تأكيد البريد، قواعد كلمة المرور، الأدوار، الترجمة).
