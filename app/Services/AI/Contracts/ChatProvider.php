@@ -25,5 +25,5 @@ interface ChatProvider
      *
      * @throws AiException
      */
-    public function chat(array $messages): ChatResult;
+    public function chat(#[\SensitiveParameter] array $messages): ChatResult;
 }

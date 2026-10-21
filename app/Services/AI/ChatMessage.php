@@ -9,7 +9,7 @@ final class ChatMessage
 {
     public function __construct(
         public readonly string $role, // system | user | assistant
-        public readonly string $content,
+        #[\SensitiveParameter] public readonly string $content,
     ) {}
 
     /**

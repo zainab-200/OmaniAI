@@ -44,7 +44,7 @@ class KimiProvider implements ChatProvider
         return filled($this->config['api_key'] ?? null);
     }
 
-    public function chat(array $messages): ChatResult
+    public function chat(#[\SensitiveParameter] array $messages): ChatResult
     {
         if (! $this->isConfigured()) {
             throw new AiException(AiException::NOT_CONFIGURED);

@@ -15,6 +15,7 @@ class AiRequest extends Model
      */
     protected $fillable = [
         'user_id',
+        'api_key_id',
         'channel',
         'task',
         'provider',

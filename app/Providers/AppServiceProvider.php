@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\ApiError;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,7 +16,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Privacy safety net: keep function arguments (user text, keys) out of every stack
+        // trace that Laravel writes to the log. AI-related functions additionally mark their
+        // inputs with #[\SensitiveParameter], so they stay hidden even if this setting is off.
+        ini_set('zend.exception_ignore_args', '1');
     }
 
     /**
@@ -37,6 +41,17 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(config('ai.rate_limit_per_minute'))
                 ->by('assistant:'.($request->user()?->id ?: $request->ip()))
                 ->response(fn () => response()->json(['message' => __('ai.errors.too_fast')], 429));
+        });
+
+        // Public API: requests per minute, per API key.
+        RateLimiter::for('api-key', function (Request $request) {
+            $key = $request->user()?->currentAccessToken()?->id ?? $request->ip();
+
+            return Limit::perMinute(config('ai.api_rate_limit_per_minute'))
+                ->by('api-key:'.$key)
+                ->response(fn (Request $request, array $headers) => ApiError::response(
+                    'rate_limited', __('api.errors.rate_limited'), 429, headers: $headers,
+                ));
         });
     }
 }

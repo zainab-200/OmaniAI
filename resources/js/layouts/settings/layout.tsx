@@ -12,6 +12,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         { title: t.settings.nav.profile, url: '/settings/profile' },
         { title: t.settings.nav.password, url: '/settings/password' },
         { title: t.settings.nav.appearance, url: '/settings/appearance' },
+        { title: t.settings.nav.apiKeys, url: '/settings/api-keys' },
     ];
 
     const currentPath = window.location.pathname;

@@ -23,7 +23,8 @@ return [
     'max_message_chars' => 8000,
     'max_history_messages' => 20,
     'rate_limit_per_minute' => (int) env('AI_RATE_LIMIT_PER_MINUTE', 20),
-    'daily_limit' => (int) env('AI_DAILY_LIMIT', 100),
+    'daily_limit' => (int) env('AI_DAILY_LIMIT', 100), // per user, website + API combined
+    'api_rate_limit_per_minute' => (int) env('AI_API_RATE_LIMIT_PER_MINUTE', 60), // per API key
 
     /*
     |--------------------------------------------------------------------------

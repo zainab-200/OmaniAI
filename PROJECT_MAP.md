@@ -33,8 +33,16 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 | `app/Http/Middleware/EnsureUserIsActive.php` | يطلّع الحساب المعلّق فوراً، حتى لو كان داخل من قبل |
 | `config/ai.php` | ⚠️ إعدادات الذكاء الاصطناعي، وكلها من `.env`: المزوّد، `KIMI_API_KEY`، `KIMI_MODEL` (الافتراضي `kimi-k2.6`)، `KIMI_MAX_COMPLETION_TOKENS` (الافتراضي 1024، وأقصى حد 8192)، حد الدقيقة وحد اليوم |
 | `app/Services/AI/` | طبقة AI قابلة للتبديل: `Contracts/ChatProvider` (الواجهة)، `Providers/KimiProvider`، `AiManager` (يختار المزوّد)، `AssistantTask` (الأوضاع الثلاثة وتعليمات النظام)، `AiException` (أخطاء آمنة ومترجمة) |
-| `app/Http/Controllers/AssistantController.php` | صفحة `/assistant` و `POST /assistant/chat`: يتحقق من حد اليوم، ويستدعي المزوّد، ويسجّل الاستخدام |
-| `app/Models/AiRequest.php` + جدول `ai_requests` | سجل استخدام **بدون نص المحادثة**: المستخدم، الوضع، النموذج، tokens، المدة، والنتيجة |
+| `app/Services/AI/ChatService.php` | **مكان واحد** يشغّل طلب المساعد للموقع والـ API: الحد اليومي، بعدها المزوّد، بعدها سجل الاستخدام |
+| `app/Http/Controllers/AssistantController.php` | صفحة `/assistant` و `POST /assistant/chat` (الموقع)، ويستخدم `ChatService` |
+| `app/Models/AiRequest.php` + جدول `ai_requests` | سجل استخدام **بدون نص الطلب أو الرد**: المستخدم، `api_key_id`، القناة (web/api)، الوقت، tokens، الحالة، المدة |
+| `routes/api.php` | ⚠️ الـ API العام: `POST /api/v1/ai/chat` و `GET /api/v1/usage`. يشترط `auth:sanctum` (مفتاح Bearer بس) + `api.active` + صلاحية `ai:chat` + `throttle:api-key` (60 في الدقيقة لكل مفتاح) |
+| `app/Http/Controllers/Api/V1/` | `ChatController` و `UsageController` |
+| `app/Support/ApiError.php` + `bootstrap/app.php` → `withExceptions` | شكل خطأ موحّد لكل `/api/*`: `{"error":{"code","message","details"?}}`، وتفاصيل الخادم ما توصل للعميل |
+| `app/Http/Middleware/EnsureApiUserIsActive.php` و `SetApiLocale.php` | المفتاح يوقف لو الحساب معلّق أو بريده مو مؤكَّد. واللغة إنجليزي افتراضياً، وعربي مع `Accept-Language: ar` |
+| `app/Http/Controllers/Settings/ApiKeyController.php` + `pages/settings/api-keys.tsx` | ⚠️ إنشاء وإلغاء المفاتيح (5 كحد أقصى). المفتاح **يطلع مرة وحدة**، وما ينحفظ في الجلسة |
+| `config/sanctum.php` | `guard => []` يعني Bearer بس بدون جلسة المتصفح، و `token_prefix => omni_` |
+| `config/cors.php` | **مقفول** افتراضياً (`CORS_ALLOWED_ORIGINS` فاضي)، لأن المفاتيح للخوادم بس |
 | `lang/*/ai.php` | رسائل أخطاء المساعد بالعربي والإنجليزي |
 | `app/Console/Commands/MakeAdmin.php` | `php artisan omaniai:make-admin email` يعطي صلاحية مدير، ومع `--revoke` يشيلها |
 | `app/Providers/AppServiceProvider.php` | قواعد كلمة المرور: 8 أحرف + حروف + أرقام، وفي الإنتاج زيادة: ما تكون مسرّبة |
@@ -79,13 +87,24 @@ flowchart LR
     K -->|HTTPS + KIMI_API_KEY| API[api.moonshot.ai/v1]
 ```
 
-*لاحقاً (المرحلة 6):* `routes/api.php` ← `/api/v1/ai/chat` ← نفس `app/Services/AI`.
+```mermaid
+flowchart LR
+    EXT[تطبيق خارجي / خادم] -->|Bearer omni_...| API[routes/api.php /api/v1]
+    API --> CC[Api/V1/ChatController]
+    WEB[pages/assistant.tsx] --> AC[AssistantController]
+    CC --> CS[ChatService]
+    AC --> CS
+    CS --> DB[(ai_requests)]
+    CS --> M[AiManager → KimiProvider]
+```
 
 ## 4) المناطق الحساسة ⚠️
 - `app/Http/Controllers/Auth/` و `app/Http/Requests/Auth/LoginRequest.php`: الدخول وكلمات المرور وحدّ المحاولات (5 محاولات بعدها قفل مؤقت).
 - `app/Models/User.php` → `role` و `suspended_at` و `$fillable`: لا تضيفهم لـ `$fillable` أبداً.
 - `app/Http/Controllers/Admin/` و middleware `admin`: الصلاحيات. أي مسار إداري جديد لازم يكون داخل مجموعة `admin`.
 - `app/Http/Requests/Auth/LoginRequest.php`: فحص التعليق يصير **بعد** التحقق من كلمة المرور.
+- `personal_access_tokens` (مفاتيح المستخدمين): ينحفظ فيه SHA-256 بس. لا تعرض `token` أبداً، ولا تحط المفتاح العادي في الجلسة أو السجل.
+- `ai_requests.api_key_id` **بدون foreign key** عن قصد، عشان يبقى الرقم في السجل حتى بعد إلغاء المفتاح.
 - `.env` → `KIMI_API_KEY`: مفتاح سري **فيه تكلفة مالية**. لا يدخل Git، ولا يوصل للمتصفح، ولا ينكتب في السجل.
 - `app/Services/AI/Providers/KimiProvider.php`: لا ترسل `temperature` أو `top_p` (Kimi يرفضهم)، واستخدم `max_completion_tokens` مو `max_tokens`.
 - `app/Providers/AppServiceProvider.php`: قواعد كلمة المرور.
@@ -105,4 +124,4 @@ flowchart LR
 - ما في `routes/api.php` لين الحين. ينضاف في المرحلة 6.
 
 ## 6) آخر تحديث
-2026-10-21: المرحلة 5 (المساعد النصي مع Kimi). ملاحظة: حالة «المساعد النصي» في `lib/services.ts` تبقى «قيد التطوير» لين ما نجرّبه بمفتاح حقيقي.
+2026-10-21: المرحلة 6 (API للمطوّرين: Sanctum، `/api/v1`، مفاتيح، حدود، سجل استخدام). قبلها المرحلة 5 (المساعد النصي مع Kimi). ملاحظة: حالة «المساعد النصي» في `lib/services.ts` تبقى «قيد التطوير» لين ما نجرّبه بمفتاح حقيقي.
