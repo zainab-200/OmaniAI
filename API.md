@@ -65,8 +65,7 @@ Documentation of every backend endpoint, generated from the real code.
 - **Who can use it:** guests only
 - **Requires:** `name`: string ≤ 255 · `email`: email, lowercase, unique · `password` + `password_confirmation`: min 8, letters + numbers (+ not breached in production)
 - **Returns on success:** redirect to `/dashboard` → `/verify-email` (verification email sent; logged to `storage/logs/laravel.log` locally)
-- **Returns on failure:** validation errors (Arabic/English)
-- ⚠️ **No rate limit on this route** — see [review notes](#7-review-notes).
+- **Returns on failure:** validation errors (Arabic/English) · **rate limit per IP: 5/min and 20/hour** (`throttle:register`) → form error `auth.register_throttle` (JSON clients: `429` + `Retry-After`)
 
 ### تسجيل الدخول / Log in
 - **Route:** `POST /login` (page: `GET /login`)
@@ -86,8 +85,8 @@ Documentation of every backend endpoint, generated from the real code.
 ### نسيت / إعادة تعيين كلمة المرور / Password reset
 - **Routes:** `POST /forgot-password` (`email`) · `GET /reset-password/{token}` · `POST /reset-password` (`token`, `email`, `password`, `password_confirmation`)
 - **Who can use it:** guests only
-- **Returns on failure:** `passwords.user` / `passwords.token` / `passwords.throttled`
-- ⚠️ `passwords.user` reveals whether an email is registered — see [review notes](#7-review-notes).
+- **Returns on success:** `POST /forgot-password` always answers with the same message ("A reset link will be sent if the account exists.") — it does **not** reveal whether an email is registered.
+- **Returns on failure:** validation errors · `passwords.token` (invalid/expired link) · `passwords.throttled` (one reset email per 60 s)
 
 ### تأكيد كلمة المرور / Confirm password
 - **Route:** `POST /confirm-password` (page: `GET /confirm-password`) — **Who:** logged-in user — **Requires:** `password`
@@ -150,6 +149,8 @@ Documentation of every backend endpoint, generated from the real code.
 | `GET /dashboard` | logged-in, verified | Dashboard |
 | `GET /assistant` | logged-in, verified | Text assistant page (shows only whether the AI key is configured, never the key) |
 | `GET /developers` | logged-in, verified | Developer guide (real limits from config; examples use `YOUR_API_KEY`) |
+| `GET /usage?channel=web\|api&status=success\|error` | logged-in, verified — **own requests only** | Usage log (25 per page) + today / 7-day totals. Metadata only, no request/reply text. Invalid filter → validation error |
+| `GET /admin/usage` | admin only (`403` otherwise) | Per-user totals for the last 7 days (requests, API requests, errors, tokens, last request) |
 | `GET /up` | public | Laravel health check |
 
 ---
@@ -158,9 +159,10 @@ Documentation of every backend endpoint, generated from the real code.
 
 Gaps found while documenting (not fixed in this file):
 
-- ⚠️ **`POST /register` has no route rate limit.** Someone could create many accounts quickly (each sends a verification email). Suggested fix: add `throttle:` to the route.
-- ⚠️ **`POST /forgot-password` reveals if an email exists** (`passwords.user`: "We can't find a user with that email"). Laravel default; consider a generic message before deployment.
+- ✅ Fixed in Stage 8: `POST /register` is now limited per IP (5/min, 20/hour).
 - ℹ️ `POST /confirm-password`, `PUT /settings/password`, `DELETE /settings/profile` check the current password but have no route throttle (the user must already be logged in).
 - ℹ️ API keys have no expiry date (`sanctum.expiration = null`).
 
-_Last updated: 2026-10-21 (Stage 7)._
+- ℹ️ Web error pages (`resources/views/errors/`) are bilingual and branded; `/api/*` errors stay JSON.
+
+_Last updated: 2026-10-21 (Stage 8)._

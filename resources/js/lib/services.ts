@@ -55,8 +55,8 @@ export const serviceGroups: {
             // Work locally (localhost); "in testing" until a real Kimi test and deployment.
             restApi: { icon: Code2, status: 'testing', href: '/developers' },
             apiKeys: { icon: KeyRound, status: 'testing', href: '/settings/api-keys' },
-            // Limits work; the usage-log page comes in Stage 8.
-            usage: { icon: Activity, status: 'inDevelopment' },
+            // Limits and the usage-log page work locally.
+            usage: { icon: Activity, status: 'testing', href: '/usage' },
         },
     },
 };

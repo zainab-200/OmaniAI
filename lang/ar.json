@@ -15,5 +15,6 @@
     "User suspended.": "تم تعليق المستخدم.",
     "User activated.": "تم تفعيل المستخدم.",
     "Role updated.": "تم تحديث الدور.",
-    "You cannot change your own account here.": "لا يمكنك تعديل حسابك من هنا."
+    "You cannot change your own account here.": "لا يمكنك تعديل حسابك من هنا.",
+    "A reset link will be sent if the account exists.": "سنرسل رابط إعادة التعيين إذا كان الحساب موجوداً."
 }

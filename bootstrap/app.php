@@ -15,6 +15,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Exceptions\MissingAbilityException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
@@ -41,6 +42,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             SetApiLocale::class,
         ]);
+
+        // Choose the language BEFORE rate limiting runs, so "too many requests" messages
+        // are in the user's language (Laravel sorts throttle middleware early otherwise).
+        $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: SetLocale::class);
+        $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: SetApiLocale::class);
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,

@@ -43,6 +43,24 @@ class AppServiceProvider extends ServiceProvider
                 ->response(fn () => response()->json(['message' => __('ai.errors.too_fast')], 429));
         });
 
+        // Registration: per IP, 5 per minute and 20 per hour (every attempt counts, valid or not).
+        // Stops mass account creation and verification-email flooding.
+        RateLimiter::for('register', function (Request $request) {
+            $tooMany = function (Request $request, array $headers) {
+                $minutes = max(1, (int) ceil(((int) ($headers['Retry-After'] ?? 60)) / 60));
+                $message = __('auth.register_throttle', ['minutes' => $minutes]);
+
+                return $request->expectsJson()
+                    ? response()->json(['message' => $message, 'errors' => ['email' => [$message]]], 429, $headers)
+                    : back()->withInput($request->except('password', 'password_confirmation'))->withErrors(['email' => $message]);
+            };
+
+            return [
+                Limit::perMinute(5)->by('register-minute:'.$request->ip())->response($tooMany),
+                Limit::perHour(20)->by('register-hour:'.$request->ip())->response($tooMany),
+            ];
+        });
+
         // Public API: requests per minute, per API key.
         RateLimiter::for('api-key', function (Request $request) {
             $key = $request->user()?->currentAccessToken()?->id ?? $request->ip();

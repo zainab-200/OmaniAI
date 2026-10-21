@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\DeveloperController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\UsageLogController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -22,6 +23,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('dashboard');
 
     Route::get('developers', DeveloperController::class)->name('developers');
+    Route::get('usage', [UsageLogController::class, 'index'])->name('usage');
 
     Route::get('assistant', [AssistantController::class, 'show'])->name('assistant');
     Route::post('assistant/chat', [AssistantController::class, 'chat'])
@@ -35,6 +37,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::patch('users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
     Route::patch('users/{user}/activate', [AdminUserController::class, 'activate'])->name('users.activate');
     Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
+    Route::get('usage', [UsageLogController::class, 'admin'])->name('usage');
 });
 
 require __DIR__.'/settings.php';

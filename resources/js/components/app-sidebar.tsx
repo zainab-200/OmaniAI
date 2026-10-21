@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useLocale } from '@/hooks/use-locale';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Code2, House, LayoutGrid, MessageSquareText, Users } from 'lucide-react';
+import { Activity, BarChart3, Code2, House, LayoutGrid, MessageSquareText, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -28,6 +28,11 @@ export function AppSidebar() {
             url: '/developers',
             icon: Code2,
         },
+        {
+            title: t.shell.nav.usage,
+            url: '/usage',
+            icon: Activity,
+        },
     ];
 
     // Only rendered for admins; the routes themselves are protected server-side too.
@@ -36,6 +41,11 @@ export function AppSidebar() {
             title: t.shell.nav.users,
             url: '/admin/users',
             icon: Users,
+        },
+        {
+            title: t.shell.nav.adminUsage,
+            url: '/admin/usage',
+            icon: BarChart3,
         },
     ];
 
