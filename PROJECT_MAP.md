@@ -22,13 +22,21 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 |---|---|
 | `app/Http/Controllers/Auth/` | التسجيل، الدخول، الخروج، استعادة كلمة المرور، تأكيد البريد |
 | `app/Http/Controllers/Settings/` | تعديل الملف الشخصي وكلمة المرور وحذف الحساب |
-| `app/Http/Middleware/HandleInertiaRequests.php` | يرسل بيانات مشتركة (مثل المستخدم الحالي) لكل صفحة React |
+| `app/Http/Middleware/HandleInertiaRequests.php` | يرسل بيانات مشتركة (المستخدم الحالي واللغة `locale`) لكل صفحة React |
+| `app/Http/Middleware/SetLocale.php` | يقرأ اللغة من الجلسة (الافتراضية عربي) ويطبّقها على كل طلب |
+| `app/Http/Controllers/LocaleController.php` | يحفظ اللغة اللي يختارها المستخدم (`POST /locale/{ar\|en}`) |
+| `config/app.php` → `supported_locales` | اللغات المدعومة واتجاه كل وحدة (ar → rtl، en → ltr) |
 | `app/Models/User.php` | نموذج المستخدم |
 | `routes/web.php` | صفحات الموقع (`/` و `/dashboard`) |
 | `routes/auth.php` | مسارات الحسابات |
 | `routes/settings.php` | مسارات الإعدادات |
-| `resources/js/pages/` | صفحات React (welcome، dashboard، auth، settings) |
+| `resources/js/pages/` | صفحات React (welcome = الصفحة الرئيسية، dashboard، auth، settings) |
+| `resources/js/i18n/en.ts` و `ar.ts` | نصوص الواجهة. `en.ts` يحدد الشكل، و`ar.ts` لازم يطابقه (TypeScript يتأكد) |
+| `resources/js/hooks/use-locale.tsx` | `useLocale()` يعطي `t` (النصوص) و`dir` و`setLocale()` |
+| `resources/js/components/site-header.tsx` و `site-footer.tsx` و `language-switcher.tsx` | رأس وتذييل الصفحة الرئيسية وزر تبديل اللغة |
+| `resources/js/components/app-logo*.tsx` | شعار OmaniAI |
 | `resources/js/components/` | مكونات الواجهة، و`ui/` فيه مكونات أساسية بأسلوب shadcn/ui |
+| `resources/css/app.css` | ألوان الهوية (`primary`، `gold`، `sand`) للوضع الفاتح والداكن، والخطوط |
 | `resources/js/layouts/` | قوالب الصفحات (التطبيق، الدخول، الإعدادات) |
 | `database/migrations/` | جداول: users، password_reset_tokens، sessions، cache، jobs |
 | `tests/Feature/` | اختبارات الحسابات والإعدادات ولوحة التحكم |
@@ -38,7 +46,8 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 ## 3) الربط
 ```mermaid
 flowchart LR
-    B[المتصفح] -->|طلب صفحة| R[routes/web.php + auth.php]
+    B[المتصفح] -->|طلب صفحة| L[SetLocale<br/>اللغة من الجلسة]
+    L --> R[routes/web.php + auth.php]
     R --> C[Controllers]
     C -->|Inertia::render| P[صفحات React<br/>resources/js/pages]
     C --> M[Models]
@@ -55,9 +64,12 @@ flowchart LR
 - `database/migrations/`: أي تعديل على الجداول.
 
 ## 5) ملاحظات
-- الصفحات `welcome.tsx` و `dashboard.tsx` هي صفحات Starter Kit الافتراضية لين الحين. تتبدّل في المرحلة 2 و4.
+- **حالة الخدمات** في الصفحة الرئيسية محددة في `serviceGroups` داخل `welcome.tsx`. غيّر الحالة لـ «متاح» بس لما الخدمة تشتغل فعلاً.
+- صفحات الدخول ولوحة التحكم والإعدادات نصوصها لين الحين إنجليزي (تتترجم في المرحلة 3 و4). رأس لوحة التحكم والقائمة الجانبية لين الحين فيهم كلاسات `left/right` تحتاج تحويل لـ RTL في المرحلة 4.
+- في 3 أخطاء TypeScript جاية مع Starter Kit في `login.tsx` و `register.tsx` و `reset-password.tsx` (أنواع `useForm`). ما توقف البناء، وتنصلح في المرحلة 3.
+- `dashboard.tsx` لين الحين صفحة Starter Kit الافتراضية، وتتبدّل في المرحلة 4.
 - `.github/workflows/` فيه إعدادات CI جاية مع Starter Kit، وما تشتغل إلا لو رفعنا المشروع على GitHub.
 - ما في `routes/api.php` لين الحين. ينضاف في المرحلة 6.
 
 ## 6) آخر تحديث
-2026-10-21: المرحلة 1 (الأساس).
+2026-10-21: المرحلة 2 (الهوية واللغتين والصفحة الرئيسية).

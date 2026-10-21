@@ -1,19 +1,20 @@
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import { syncDocumentLocale } from './hooks/use-locale';
 
 declare global {
     const route: typeof routeFn;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'OmaniAI';
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => (title ? `${title} - ${appName}` : appName),
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
     setup({ el, App, props }) {
         const root = createRoot(el);
@@ -21,9 +22,14 @@ createInertiaApp({
         root.render(<App {...props} />);
     },
     progress: {
-        color: '#4B5563',
+        color: '#0f766e',
     },
 });
+
+// Update <html lang/dir> whenever the shared locale changes: 'success' covers same-URL
+// reloads (switching language), 'navigate' covers page changes and back/forward.
+router.on('success', (event) => syncDocumentLocale(event.detail.page.props.locale));
+router.on('navigate', (event) => syncDocumentLocale(event.detail.page.props.locale));
 
 // This will set light / dark mode on load...
 initializeTheme();

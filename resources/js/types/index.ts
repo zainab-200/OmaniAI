@@ -23,6 +23,7 @@ export interface NavItem {
 
 export interface SharedData {
     name: string;
+    locale: 'ar' | 'en';
     quote: { message: string; author: string };
     auth: Auth;
     [key: string]: unknown;
