@@ -31,13 +31,18 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 | `app/Http/Controllers/Admin/UserController.php` | ⚠️ إدارة المستخدمين للمدير: قائمة وبحث، تعليق وتفعيل، تغيير الدور. يمنع المدير من تعديل حسابه، ويسجّل كل إجراء في السجل (`admin.user.*`) |
 | `app/Http/Middleware/EnsureUserIsAdmin.php` | الاسم المختصر `admin`. غير المدير يطلع له 403 |
 | `app/Http/Middleware/EnsureUserIsActive.php` | يطلّع الحساب المعلّق فوراً، حتى لو كان داخل من قبل |
+| `config/ai.php` | ⚠️ إعدادات الذكاء الاصطناعي، وكلها من `.env`: المزوّد، `KIMI_API_KEY`، `KIMI_MODEL` (الافتراضي `kimi-k2.6`)، `KIMI_MAX_COMPLETION_TOKENS` (الافتراضي 1024، وأقصى حد 8192)، حد الدقيقة وحد اليوم |
+| `app/Services/AI/` | طبقة AI قابلة للتبديل: `Contracts/ChatProvider` (الواجهة)، `Providers/KimiProvider`، `AiManager` (يختار المزوّد)، `AssistantTask` (الأوضاع الثلاثة وتعليمات النظام)، `AiException` (أخطاء آمنة ومترجمة) |
+| `app/Http/Controllers/AssistantController.php` | صفحة `/assistant` و `POST /assistant/chat`: يتحقق من حد اليوم، ويستدعي المزوّد، ويسجّل الاستخدام |
+| `app/Models/AiRequest.php` + جدول `ai_requests` | سجل استخدام **بدون نص المحادثة**: المستخدم، الوضع، النموذج، tokens، المدة، والنتيجة |
+| `lang/*/ai.php` | رسائل أخطاء المساعد بالعربي والإنجليزي |
 | `app/Console/Commands/MakeAdmin.php` | `php artisan omaniai:make-admin email` يعطي صلاحية مدير، ومع `--revoke` يشيلها |
 | `app/Providers/AppServiceProvider.php` | قواعد كلمة المرور: 8 أحرف + حروف + أرقام، وفي الإنتاج زيادة: ما تكون مسرّبة |
 | `lang/ar/` و `lang/en/` و `lang/ar.json` | رسائل الخادم (التحقق، الدخول، كلمة المرور) ونصوص الإيميلات. الناقص بالعربي يرجع للإنجليزي |
 | `routes/web.php` | صفحات الموقع (`/` و `/dashboard`). لوحة التحكم تحت `auth` + `verified`، و`/admin/users*` تحت `auth` + `verified` + `admin` |
 | `routes/auth.php` | مسارات الحسابات |
 | `routes/settings.php` | مسارات الإعدادات |
-| `resources/js/pages/` | صفحات React (welcome = الصفحة الرئيسية، dashboard، admin/users، auth، settings) |
+| `resources/js/pages/` | صفحات React (welcome = الصفحة الرئيسية، dashboard، assistant، admin/users، auth، settings) |
 | `resources/js/lib/services.ts` | **مصدر واحد** لكل الخدمات وحالتها الحقيقية. تستخدمه الصفحة الرئيسية ولوحة التحكم |
 | `resources/js/components/status-badge.tsx` | شارة الحالة: قيد التطوير، قريباً، مخطّط له |
 | `resources/js/components/app-sidebar.tsx` و `ui/sidebar.tsx` | إطار لوحة التحكم. القائمة تكون يمين في العربي ويسار في الإنجليزي، وقسم «الإدارة» يطلع للمدير بس |
@@ -65,13 +70,24 @@ flowchart LR
     P -->|نماذج وطلبات| R
 ```
 
-*لاحقاً (المرحلة 5 و6):* `routes/api.php` ← `/api/v1/ai/chat` ← `app/Services/AI` ← Kimi API.
+```mermaid
+flowchart LR
+    P[pages/assistant.tsx] -->|POST /assistant/chat| C[AssistantController]
+    C -->|حد اليوم| DB[(ai_requests)]
+    C --> M[AiManager]
+    M --> K[KimiProvider]
+    K -->|HTTPS + KIMI_API_KEY| API[api.moonshot.ai/v1]
+```
+
+*لاحقاً (المرحلة 6):* `routes/api.php` ← `/api/v1/ai/chat` ← نفس `app/Services/AI`.
 
 ## 4) المناطق الحساسة ⚠️
 - `app/Http/Controllers/Auth/` و `app/Http/Requests/Auth/LoginRequest.php`: الدخول وكلمات المرور وحدّ المحاولات (5 محاولات بعدها قفل مؤقت).
 - `app/Models/User.php` → `role` و `suspended_at` و `$fillable`: لا تضيفهم لـ `$fillable` أبداً.
 - `app/Http/Controllers/Admin/` و middleware `admin`: الصلاحيات. أي مسار إداري جديد لازم يكون داخل مجموعة `admin`.
 - `app/Http/Requests/Auth/LoginRequest.php`: فحص التعليق يصير **بعد** التحقق من كلمة المرور.
+- `.env` → `KIMI_API_KEY`: مفتاح سري **فيه تكلفة مالية**. لا يدخل Git، ولا يوصل للمتصفح، ولا ينكتب في السجل.
+- `app/Services/AI/Providers/KimiProvider.php`: لا ترسل `temperature` أو `top_p` (Kimi يرفضهم)، واستخدم `max_completion_tokens` مو `max_tokens`.
 - `app/Providers/AppServiceProvider.php`: قواعد كلمة المرور.
 - `routes/auth.php`: حدود الطلبات `throttle` على تأكيد البريد.
 - `.env`: مفتاح التطبيق `APP_KEY` وبيانات قاعدة البيانات، وبعدين مفتاح Kimi.
@@ -89,4 +105,4 @@ flowchart LR
 - ما في `routes/api.php` لين الحين. ينضاف في المرحلة 6.
 
 ## 6) آخر تحديث
-2026-10-21: المرحلة 4 (لوحة التحكم، إطار RTL، إدارة المستخدمين للمدير).
+2026-10-21: المرحلة 5 (المساعد النصي مع Kimi). ملاحظة: حالة «المساعد النصي» في `lib/services.ts` تبقى «قيد التطوير» لين ما نجرّبه بمفتاح حقيقي.

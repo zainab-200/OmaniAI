@@ -26,6 +26,7 @@ const en = {
         system: 'System',
     },
     status: {
+        testing: 'In testing',
         inDevelopment: 'In development',
         soon: 'Coming soon',
         planned: 'Planned',
@@ -117,6 +118,7 @@ const en = {
         },
         nav: {
             dashboard: 'Dashboard',
+            assistant: 'Text assistant',
             users: 'Users',
             home: 'Home page',
         },
@@ -149,6 +151,41 @@ const en = {
             description: 'Manage user accounts and roles.',
             open: 'Manage users',
         },
+    },
+    assistant: {
+        pageTitle: 'Text assistant',
+        title: 'Text assistant',
+        description: 'Ask questions, summarize text and write content — in Arabic or English.',
+        notConfigured:
+            'The text assistant is not set up on the server yet (no AI provider key). It will work as soon as an administrator adds the key.',
+        remaining: ':count of :limit requests left today',
+        modes: {
+            chat: { label: 'Ask', placeholder: 'Ask anything…', empty: 'Ask a question to get started.' },
+            summarize: {
+                label: 'Summarize',
+                placeholder: 'Paste the text you want summarized…',
+                empty: 'Paste a text and get a short summary with key points.',
+            },
+            write: {
+                label: 'Write',
+                placeholder: 'Describe what to write, e.g. a short email asking for a meeting…',
+                empty: 'Describe what you need written: an email, a post, an article…',
+            },
+        },
+        modeChangeNote: 'Switching mode starts a new conversation.',
+        send: 'Send',
+        sending: 'Thinking…',
+        newChat: 'New conversation',
+        copy: 'Copy',
+        copied: 'Copied',
+        you: 'You',
+        ai: 'OmaniAI',
+        truncated: 'The reply was shortened because it reached the maximum length.',
+        shortcut: 'Ctrl + Enter to send',
+        chars: ':count / :max',
+        genericError: 'Something went wrong. Please try again.',
+        historyNote: 'Conversations are not saved. They disappear when you leave or refresh the page.',
+        disclaimer: 'AI can make mistakes. Check important information.',
     },
     admin: {
         users: {

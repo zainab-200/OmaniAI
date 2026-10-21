@@ -32,7 +32,8 @@ export const serviceGroups: {
     individuals: {
         icon: User,
         items: {
-            textAssistant: { icon: MessageSquareText, status: 'inDevelopment' },
+            // Built and wired to Kimi; becomes "available" only after a successful test with a real key.
+            textAssistant: { icon: MessageSquareText, status: 'testing' },
             documents: { icon: FileText, status: 'soon' },
             images: { icon: ImageIcon, status: 'planned' },
             video: { icon: Clapperboard, status: 'planned' },

@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useLocale } from '@/hooks/use-locale';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { House, LayoutGrid, Users } from 'lucide-react';
+import { House, LayoutGrid, MessageSquareText, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -17,6 +17,11 @@ export function AppSidebar() {
             title: t.shell.nav.dashboard,
             url: '/dashboard',
             icon: LayoutGrid,
+        },
+        {
+            title: t.shell.nav.assistant,
+            url: '/assistant',
+            icon: MessageSquareText,
         },
     ];
 
