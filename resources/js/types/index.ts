@@ -2,6 +2,7 @@ import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
     user: User;
+    isAdmin: boolean;
 }
 
 export interface BreadcrumbItem {
@@ -24,6 +25,7 @@ export interface NavItem {
 export interface SharedData {
     name: string;
     locale: 'ar' | 'en';
+    flash: { success?: string | null };
     quote: { message: string; author: string };
     auth: Auth;
     [key: string]: unknown;
@@ -35,6 +37,7 @@ export interface User {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    role: 'user' | 'admin';
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...

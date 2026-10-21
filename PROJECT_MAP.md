@@ -28,13 +28,19 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 | `config/app.php` → `supported_locales` | اللغات المدعومة واتجاه كل وحدة (ar → rtl، en → ltr) |
 | `app/Models/User.php` | نموذج المستخدم: يشترط تأكيد البريد (`MustVerifyEmail`)، و`role` **ما يتعدّل من النماذج** |
 | `app/Enums/UserRole.php` | الأدوار: `user` و `admin` |
+| `app/Http/Controllers/Admin/UserController.php` | ⚠️ إدارة المستخدمين للمدير: قائمة وبحث، تعليق وتفعيل، تغيير الدور. يمنع المدير من تعديل حسابه، ويسجّل كل إجراء في السجل (`admin.user.*`) |
+| `app/Http/Middleware/EnsureUserIsAdmin.php` | الاسم المختصر `admin`. غير المدير يطلع له 403 |
+| `app/Http/Middleware/EnsureUserIsActive.php` | يطلّع الحساب المعلّق فوراً، حتى لو كان داخل من قبل |
 | `app/Console/Commands/MakeAdmin.php` | `php artisan omaniai:make-admin email` يعطي صلاحية مدير، ومع `--revoke` يشيلها |
 | `app/Providers/AppServiceProvider.php` | قواعد كلمة المرور: 8 أحرف + حروف + أرقام، وفي الإنتاج زيادة: ما تكون مسرّبة |
 | `lang/ar/` و `lang/en/` و `lang/ar.json` | رسائل الخادم (التحقق، الدخول، كلمة المرور) ونصوص الإيميلات. الناقص بالعربي يرجع للإنجليزي |
-| `routes/web.php` | صفحات الموقع (`/` و `/dashboard`). لوحة التحكم تحت `auth` + `verified` |
+| `routes/web.php` | صفحات الموقع (`/` و `/dashboard`). لوحة التحكم تحت `auth` + `verified`، و`/admin/users*` تحت `auth` + `verified` + `admin` |
 | `routes/auth.php` | مسارات الحسابات |
 | `routes/settings.php` | مسارات الإعدادات |
-| `resources/js/pages/` | صفحات React (welcome = الصفحة الرئيسية، dashboard، auth، settings) |
+| `resources/js/pages/` | صفحات React (welcome = الصفحة الرئيسية، dashboard، admin/users، auth، settings) |
+| `resources/js/lib/services.ts` | **مصدر واحد** لكل الخدمات وحالتها الحقيقية. تستخدمه الصفحة الرئيسية ولوحة التحكم |
+| `resources/js/components/status-badge.tsx` | شارة الحالة: قيد التطوير، قريباً، مخطّط له |
+| `resources/js/components/app-sidebar.tsx` و `ui/sidebar.tsx` | إطار لوحة التحكم. القائمة تكون يمين في العربي ويسار في الإنجليزي، وقسم «الإدارة» يطلع للمدير بس |
 | `resources/js/i18n/en.ts` و `ar.ts` | نصوص الواجهة. `en.ts` يحدد الشكل، و`ar.ts` لازم يطابقه (TypeScript يتأكد) |
 | `resources/js/hooks/use-locale.tsx` | `useLocale()` يعطي `t` (النصوص) و`dir` و`setLocale()` |
 | `resources/js/components/site-header.tsx` و `site-footer.tsx` و `language-switcher.tsx` | رأس وتذييل الصفحة الرئيسية وزر تبديل اللغة |
@@ -42,7 +48,7 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 | `resources/js/components/` | مكونات الواجهة، و`ui/` فيه مكونات أساسية بأسلوب shadcn/ui |
 | `resources/css/app.css` | ألوان الهوية (`primary`، `gold`، `sand`) للوضع الفاتح والداكن، والخطوط |
 | `resources/js/layouts/` | قوالب الصفحات (التطبيق، الدخول، الإعدادات) |
-| `database/migrations/` | جداول: users (فيها `role`)، password_reset_tokens، sessions، cache، jobs |
+| `database/migrations/` | جداول: users (فيها `role` و `suspended_at`)، password_reset_tokens، sessions، cache، jobs |
 | `tests/Feature/` | اختبارات الحسابات والإعدادات ولوحة التحكم واللغة، و`Auth/AccountSecurityTest.php` لأمان الحسابات |
 | `.env` | الإعدادات والمفاتيح السرية، **ما ينرفع على Git** |
 | `.env.example` | نموذج الإعدادات بدون أسرار (ينرفع على Git) |
@@ -63,7 +69,9 @@ flowchart LR
 
 ## 4) المناطق الحساسة ⚠️
 - `app/Http/Controllers/Auth/` و `app/Http/Requests/Auth/LoginRequest.php`: الدخول وكلمات المرور وحدّ المحاولات (5 محاولات بعدها قفل مؤقت).
-- `app/Models/User.php` → `role` و `$fillable`: لا تضيف `role` لـ `$fillable` أبداً.
+- `app/Models/User.php` → `role` و `suspended_at` و `$fillable`: لا تضيفهم لـ `$fillable` أبداً.
+- `app/Http/Controllers/Admin/` و middleware `admin`: الصلاحيات. أي مسار إداري جديد لازم يكون داخل مجموعة `admin`.
+- `app/Http/Requests/Auth/LoginRequest.php`: فحص التعليق يصير **بعد** التحقق من كلمة المرور.
 - `app/Providers/AppServiceProvider.php`: قواعد كلمة المرور.
 - `routes/auth.php`: حدود الطلبات `throttle` على تأكيد البريد.
 - `.env`: مفتاح التطبيق `APP_KEY` وبيانات قاعدة البيانات، وبعدين مفتاح Kimi.
@@ -71,14 +79,14 @@ flowchart LR
 
 ## 5) ملاحظات
 - **حالة الخدمات** في الصفحة الرئيسية محددة في `serviceGroups` داخل `welcome.tsx`. غيّر الحالة لـ «متاح» بس لما الخدمة تشتغل فعلاً.
-- صفحات الحسابات والإعدادات صارت بالعربي والإنجليزي. **إطار لوحة التحكم** (`app-sidebar`، `app-header`، `breadcrumbs`، `nav-*`) لين الحين إنجليزي وفيه كلاسات `left/right`، وينصلح في المرحلة 4.
+- كل الصفحات صارت بالعربي والإنجليزي. `app-header.tsx` و `app-header-layout.tsx` (قالب بديل بشريط علوي) **مو مستخدمين**، وما تُرجموا.
+- اختبارات PHPUnit تكتب في نفس `storage/logs/laravel.log` (بيئة `testing`).
 - الإيميلات محلياً (`MAIL_MAILER=log`) تنكتب في `storage/logs/laravel.log` بدل ما تنرسل.
 - قالب الإيميل نفسه اتجاهه LTR حتى لو النص عربي (قالب Laravel الافتراضي).
 - رسالة «لم نجد مستخدماً بهذا البريد» في نسيت كلمة المرور تكشف إذا البريد مسجّل أو لا (سلوك Laravel الافتراضي). ممكن نخليها رسالة عامة قبل النشر.
 - `vendor/bin/pint --test` يطلع ملاحظات تنسيق في ملفات Starter Kit الأصلية، وهي مو أخطاء.
-- `dashboard.tsx` لين الحين صفحة Starter Kit الافتراضية، وتتبدّل في المرحلة 4.
 - `.github/workflows/` فيه إعدادات CI جاية مع Starter Kit، وما تشتغل إلا لو رفعنا المشروع على GitHub.
 - ما في `routes/api.php` لين الحين. ينضاف في المرحلة 6.
 
 ## 6) آخر تحديث
-2026-10-21: المرحلة 3 (الحسابات: تأكيد البريد، قواعد كلمة المرور، الأدوار، الترجمة).
+2026-10-21: المرحلة 4 (لوحة التحكم، إطار RTL، إدارة المستخدمين للمدير).

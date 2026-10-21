@@ -17,8 +17,8 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The attributes that are mass assignable.
      *
-     * "role" is intentionally NOT here, so users can never change their own role
-     * through a form. Use the omaniai:make-admin command instead.
+     * "role" and "suspended_at" are intentionally NOT here, so users can never
+     * change them through a form. Only admin actions (forceFill) set them.
      *
      * @var list<string>
      */
@@ -58,11 +58,17 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'suspended_at' => 'datetime',
         ];
     }
 
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 }

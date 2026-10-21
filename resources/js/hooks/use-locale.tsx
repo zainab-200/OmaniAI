@@ -24,6 +24,11 @@ export function useLocale() {
     };
 }
 
+/** Replace ":name"-style placeholders, e.g. format(t.dashboard.welcome, { name }). */
+export function format(text: string, values: Record<string, string | number>) {
+    return text.replace(/:(\w+)/g, (match, key: string) => (key in values ? String(values[key]) : match));
+}
+
 /**
  * Keep <html lang/dir> in sync after client-side navigations
  * (the server sets them on the first page load).

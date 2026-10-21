@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -17,6 +18,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
+});
+
+// Admin area: every route here returns 403 for non-admins.
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::patch('users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
+    Route::patch('users/{user}/activate', [AdminUserController::class, 'activate'])->name('users.activate');
+    Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
 });
 
 require __DIR__.'/settings.php';

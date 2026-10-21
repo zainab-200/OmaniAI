@@ -45,6 +45,10 @@ class HandleInertiaRequests extends Middleware
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),
+                'isAdmin' => (bool) $request->user()?->isAdmin(),
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
             ],
         ]);
     }

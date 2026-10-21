@@ -1,74 +1,12 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header';
+import StatusBadge from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/hooks/use-locale';
-import { type Messages } from '@/i18n/en';
-import { cn } from '@/lib/utils';
+import { groupItems, serviceGroupKeys, serviceGroups } from '@/lib/services';
 import { Head, Link } from '@inertiajs/react';
-import {
-    Activity,
-    BarChart3,
-    Building2,
-    Clapperboard,
-    Code2,
-    FileText,
-    Gauge,
-    ImageIcon,
-    KeyRound,
-    LayoutGrid,
-    Lock,
-    type LucideIcon,
-    MessageSquareText,
-    Plug,
-    ShieldCheck,
-    Sparkles,
-    User,
-    UserPlus,
-    Workflow,
-} from 'lucide-react';
-
-// The real state of each service. Update this as features ship — never mark something
-// "available" before it actually works.
-type Status = keyof Messages['status'];
-
-type Groups = Messages['services']['groups'];
-
-const serviceGroups: {
-    [G in keyof Groups]: { icon: LucideIcon; items: { [I in keyof Groups[G]['items']]: { icon: LucideIcon; status: Status } } };
-} = {
-    individuals: {
-        icon: User,
-        items: {
-            textAssistant: { icon: MessageSquareText, status: 'inDevelopment' },
-            documents: { icon: FileText, status: 'soon' },
-            images: { icon: ImageIcon, status: 'planned' },
-            video: { icon: Clapperboard, status: 'planned' },
-        },
-    },
-    businesses: {
-        icon: Building2,
-        items: {
-            dataAnalysis: { icon: BarChart3, status: 'soon' },
-            integration: { icon: Plug, status: 'inDevelopment' },
-            automation: { icon: Workflow, status: 'planned' },
-        },
-    },
-    developers: {
-        icon: Code2,
-        items: {
-            restApi: { icon: Code2, status: 'inDevelopment' },
-            apiKeys: { icon: KeyRound, status: 'inDevelopment' },
-            usage: { icon: Activity, status: 'inDevelopment' },
-        },
-    },
-};
-
-const statusStyles: Record<Status, string> = {
-    inDevelopment: 'bg-primary/10 text-primary ring-primary/20',
-    soon: 'bg-gold/10 text-gold ring-gold/25',
-    planned: 'bg-muted text-muted-foreground ring-border',
-};
+import { Code2, Gauge, LayoutGrid, Lock, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
 
 const stepIcons = [UserPlus, LayoutGrid, Sparkles];
 const securityIcons = [Lock, ShieldCheck, Gauge];
@@ -77,16 +15,6 @@ const curlExample = `curl -X POST "$OMANIAI_URL/api/v1/ai/chat" \\
   -H "Authorization: Bearer $OMANIAI_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"message": "Summarize this text..."}'`;
-
-function StatusBadge({ status, label }: { status: Status; label: string }) {
-    return (
-        <span
-            className={cn('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset', statusStyles[status])}
-        >
-            {label}
-        </span>
-    );
-}
 
 function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
     return (
@@ -150,11 +78,10 @@ export default function Welcome() {
                             <SectionHeading title={t.services.title} subtitle={t.services.subtitle} />
 
                             <div className="grid gap-6 lg:grid-cols-3">
-                                {(Object.keys(serviceGroups) as (keyof Groups)[]).map((groupKey) => {
+                                {serviceGroupKeys.map((groupKey) => {
                                     const group = serviceGroups[groupKey];
                                     const text = t.services.groups[groupKey];
                                     const GroupIcon = group.icon;
-                                    const items = Object.entries(group.items) as [string, { icon: LucideIcon; status: Status }][];
 
                                     return (
                                         <div key={groupKey} className="bg-card flex flex-col rounded-2xl border p-6 shadow-sm">
@@ -167,19 +94,18 @@ export default function Welcome() {
                                             <p className="text-muted-foreground mt-3 text-sm">{text.description}</p>
 
                                             <ul className="mt-6 space-y-4">
-                                                {items.map(([itemKey, item]) => {
-                                                    const itemText = (text.items as Record<string, { title: string; description: string }>)[itemKey];
+                                                {groupItems(groupKey, t).map((item) => {
                                                     const ItemIcon = item.icon;
 
                                                     return (
-                                                        <li key={itemKey} className="flex gap-3">
+                                                        <li key={item.key} className="flex gap-3">
                                                             <ItemIcon className="text-primary mt-0.5 size-5 shrink-0" />
                                                             <div className="min-w-0 flex-1">
                                                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                    <span className="font-medium">{itemText.title}</span>
-                                                                    <StatusBadge status={item.status} label={t.status[item.status]} />
+                                                                    <span className="font-medium">{item.title}</span>
+                                                                    <StatusBadge status={item.status} />
                                                                 </div>
-                                                                <p className="text-muted-foreground mt-1 text-sm">{itemText.description}</p>
+                                                                <p className="text-muted-foreground mt-1 text-sm">{item.description}</p>
                                                             </div>
                                                         </li>
                                                     );
@@ -252,7 +178,7 @@ export default function Welcome() {
                             <div className="min-w-0 overflow-hidden rounded-2xl border bg-zinc-950 text-zinc-100 shadow-lg">
                                 <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
                                     <span className="font-mono text-xs text-zinc-400">POST /api/v1/ai/chat</span>
-                                    <StatusBadge status="inDevelopment" label={t.status.inDevelopment} />
+                                    <StatusBadge status="inDevelopment" />
                                 </div>
                                 <pre dir="ltr" className="overflow-x-auto p-4 text-start text-sm leading-relaxed">
                                     <code>{curlExample}</code>

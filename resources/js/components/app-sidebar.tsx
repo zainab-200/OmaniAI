@@ -2,35 +2,43 @@ import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid } from 'lucide-react';
+import { useLocale } from '@/hooks/use-locale';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { House, LayoutGrid, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        url: '/dashboard',
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        url: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        url: 'https://laravel.com/docs/starter-kits',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar() {
+    const { t, dir } = useLocale();
+    const { auth } = usePage<SharedData>().props;
+
+    const mainNavItems: NavItem[] = [
+        {
+            title: t.shell.nav.dashboard,
+            url: '/dashboard',
+            icon: LayoutGrid,
+        },
+    ];
+
+    // Only rendered for admins; the routes themselves are protected server-side too.
+    const adminNavItems: NavItem[] = [
+        {
+            title: t.shell.nav.users,
+            url: '/admin/users',
+            icon: Users,
+        },
+    ];
+
+    const footerNavItems: NavItem[] = [
+        {
+            title: t.shell.nav.home,
+            url: '/',
+            icon: House,
+        },
+    ];
+
     return (
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar collapsible="icon" variant="inset" side={dir === 'rtl' ? 'right' : 'left'}>
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -44,7 +52,8 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain label={t.shell.sections.platform} items={mainNavItems} />
+                {auth.isAdmin && <NavMain label={t.shell.sections.admin} items={adminNavItems} />}
             </SidebarContent>
 
             <SidebarFooter>
