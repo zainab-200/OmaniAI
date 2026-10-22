@@ -50,6 +50,27 @@ return [
             'timeout' => (int) env('KIMI_TIMEOUT', 60),
         ],
 
+        // Self-hosted open-weight model via Ollama (opt-in: set AI_PROVIDER=ollama).
+        // Ollama has no authentication of its own — never expose it to the internet.
+        // See docs/SELF_HOSTED_AI.md before pointing this at a remote server.
+        'ollama' => [
+            'driver' => 'ollama',
+            'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),
+            // Optional Bearer token, only for a reverse proxy in front of a remote Ollama.
+            'api_key' => env('OLLAMA_API_KEY'),
+            'model' => env('OLLAMA_MODEL', 'qwen3:0.6b'),
+            // false (default) / true; leave empty for models that do not support thinking.
+            // env() returns a real boolean for "false"/"true"; OllamaProvider accepts both forms.
+            'think' => env('OLLAMA_THINK', 'false'),
+            // Hard cap on reply length (tokens). Clamped to 1..8192 in code. Lower = faster on CPU.
+            'max_completion_tokens' => (int) env('OLLAMA_MAX_COMPLETION_TOKENS', 512),
+            'num_ctx' => (int) env('OLLAMA_NUM_CTX', 4096),
+            'keep_alive' => env('OLLAMA_KEEP_ALIVE', '5m'),
+            // Local CPU inference is slow; allow longer than for a cloud API. PHP's own time
+            // limit is raised to this + 15 s for the model call only (ExecutionTimeLimit).
+            'timeout' => (int) env('OLLAMA_TIMEOUT', 180),
+        ],
+
     ],
 
 ];

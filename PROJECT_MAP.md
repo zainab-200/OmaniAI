@@ -33,6 +33,7 @@ OmaniAI منصّة ذكاء اصطناعي متعددة الخدمات للأف�
 | `app/Http/Middleware/EnsureUserIsActive.php` | يطلّع الحساب المعلّق فوراً، حتى لو كان داخل من قبل |
 | `config/ai.php` | ⚠️ إعدادات الذكاء الاصطناعي، وكلها من `.env`: المزوّد، `KIMI_API_KEY`، `KIMI_MODEL` (الافتراضي `kimi-k2.6`)، `KIMI_MAX_COMPLETION_TOKENS` (الافتراضي 1024، وأقصى حد 8192)، حد الدقيقة وحد اليوم |
 | `app/Services/AI/` | طبقة AI قابلة للتبديل: `Contracts/ChatProvider` (الواجهة)، `Providers/KimiProvider`، `AiManager` (يختار المزوّد)، `AssistantTask` (الأوضاع الثلاثة وتعليمات النظام)، `AiException` (أخطاء آمنة ومترجمة) |
+| `app/Services/AI/Providers/OllamaProvider.php` | مزوّد اختياري لنموذج مفتوح تشغّله بنفسك عن طريق Ollama (`/api/chat`). **ما يُستخدم إلا مع `AI_PROVIDER=ollama`**، وما يحتاج مفتاح. الشرح الكامل والأمان في `docs/SELF_HOSTED_AI.md` |
 | `app/Services/AI/ChatService.php` | **مكان واحد** يشغّل طلب المساعد للموقع والـ API: الحد اليومي، بعدها المزوّد، بعدها سجل الاستخدام |
 | `app/Http/Controllers/AssistantController.php` | صفحة `/assistant` و `POST /assistant/chat` (الموقع)، ويستخدم `ChatService` |
 | `app/Models/AiRequest.php` + جدول `ai_requests` | سجل استخدام **بدون نص الطلب أو الرد**: المستخدم، `api_key_id`، القناة (web/api)، الوقت، tokens، الحالة، المدة |

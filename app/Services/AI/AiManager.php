@@ -4,6 +4,7 @@ namespace App\Services\AI;
 
 use App\Services\AI\Contracts\ChatProvider;
 use App\Services\AI\Providers\KimiProvider;
+use App\Services\AI\Providers\OllamaProvider;
 use InvalidArgumentException;
 
 /**
@@ -23,6 +24,7 @@ class AiManager
 
         return match ($config['driver'] ?? null) {
             'kimi' => new KimiProvider($config),
+            'ollama' => new OllamaProvider($config),
             default => throw new InvalidArgumentException("Unsupported AI driver for [{$name}]."),
         };
     }
