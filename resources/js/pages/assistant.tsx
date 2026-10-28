@@ -1,14 +1,52 @@
+import AppLogoIcon from '@/components/app-logo-icon';
+import ChatMarkdown from '@/components/chat-markdown';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { format, useLocale } from '@/hooks/use-locale';
 import AppLayout from '@/layouts/app-layout';
+import {
+    type ChatMessage,
+    type Conversation,
+    type Task,
+    clearConversations,
+    loadConversations,
+    newId,
+    saveConversations,
+    titleFrom,
+} from '@/lib/chat-storage';
 import { cn } from '@/lib/utils';
-import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
-import { AlertCircle, Check, Copy, FileText, LoaderCircle, MessageSquareText, PenLine, RotateCcw, Send } from 'lucide-react';
-import { FormEventHandler, KeyboardEvent, useEffect, useRef, useState } from 'react';
-
-type Task = 'chat' | 'summarize' | 'write';
-type Message = { id: number; role: 'user' | 'assistant'; content: string; truncated?: boolean };
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, usePage } from '@inertiajs/react';
+import {
+    AlertCircle,
+    ArrowUp,
+    Check,
+    Copy,
+    FileText,
+    LoaderCircle,
+    MessageSquareText,
+    MoreHorizontal,
+    PanelLeft,
+    PenLine,
+    Pencil,
+    Plus,
+    RotateCcw,
+    Search,
+    SquarePen,
+    Trash2,
+} from 'lucide-react';
+import { FormEventHandler, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 interface AssistantProps {
     configured: boolean;
@@ -18,7 +56,10 @@ interface AssistantProps {
     maxHistoryMessages: number;
 }
 
+type Reply = { ok: true; reply: string; truncated: boolean; remainingToday?: number } | { ok: false; message: string };
+
 const taskIcons = { chat: MessageSquareText, summarize: FileText, write: PenLine };
+const TASKS: Task[] = ['chat', 'summarize', 'write'];
 
 /** Reads Laravel's XSRF-TOKEN cookie so the JSON request passes CSRF protection. */
 function xsrfToken(): string {
@@ -26,52 +67,118 @@ function xsrfToken(): string {
     return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
 }
 
-let nextId = 1;
+type Group = 'today' | 'yesterday' | 'week' | 'older';
+
+function groupOf(timestamp: number): Group {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const day = 24 * 60 * 60 * 1000;
+
+    if (timestamp >= startOfToday.getTime()) return 'today';
+    if (timestamp >= startOfToday.getTime() - day) return 'yesterday';
+    if (timestamp >= startOfToday.getTime() - 7 * day) return 'week';
+    return 'older';
+}
 
 export default function Assistant({ configured, dailyLimit, remainingToday, maxMessageChars, maxHistoryMessages }: AssistantProps) {
-    const { t } = useLocale();
+    const { t, dir } = useLocale();
     const ta = t.assistant;
+    const th = ta.history;
+    const userId = usePage<SharedData>().props.auth.user.id;
 
-    const [task, setTask] = useState<Task>('chat');
-    const [messages, setMessages] = useState<Message[]>([]);
+    const [conversations, setConversations] = useState<Conversation[]>([]);
+    const [loaded, setLoaded] = useState(false);
+    const [storageFailed, setStorageFailed] = useState(false);
+    const [activeId, setActiveId] = useState<string | null>(null);
+    const [draftTask, setDraftTask] = useState<Task>('chat');
+
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [remaining, setRemaining] = useState(remainingToday);
-    const [copiedId, setCopiedId] = useState<number | null>(null);
+    const [copiedId, setCopiedId] = useState<string | null>(null);
+
+    const [query, setQuery] = useState('');
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editingTitle, setEditingTitle] = useState('');
+    const [mobileListOpen, setMobileListOpen] = useState(false);
+    const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+
     const endRef = useRef<HTMLDivElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     const breadcrumbs: BreadcrumbItem[] = [{ title: ta.pageTitle, href: '/assistant' }];
+
+    const active = conversations.find((c) => c.id === activeId) ?? null;
+    const task: Task = active?.task ?? draftTask;
+    const messages = active?.messages ?? [];
+    const mode = ta.modes[task];
+    const isEmpty = messages.length === 0;
+
     const canSend = configured && !sending && input.trim().length > 0 && input.length <= maxMessageChars && remaining > 0;
+
+    // Load this account's chats from the browser once (never from the server).
+    useEffect(() => {
+        setConversations(loadConversations(userId));
+        setLoaded(true);
+    }, [userId]);
+
+    // Save after every change, but only once the first load has happened.
+    useEffect(() => {
+        if (loaded) setStorageFailed(!saveConversations(userId, conversations));
+    }, [conversations, loaded, userId]);
 
     useEffect(() => {
         endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }, [messages, sending]);
+    }, [messages.length, sending]);
 
-    const changeTask = (next: Task) => {
+    // Grow the composer with its content, up to a limit.
+    useEffect(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+    }, [input]);
+
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        return q ? conversations.filter((c) => c.title.toLowerCase().includes(q)) : conversations;
+    }, [conversations, query]);
+
+    const grouped = useMemo(() => {
+        const groups: Record<Group, Conversation[]> = { today: [], yesterday: [], week: [], older: [] };
+        filtered.forEach((c) => groups[groupOf(c.updatedAt)].push(c));
+        return (Object.keys(groups) as Group[]).filter((g) => groups[g].length > 0).map((g) => ({ key: g, items: groups[g] }));
+    }, [filtered]);
+
+    const updateMessages = (id: string, change: (messages: ChatMessage[]) => ChatMessage[]) => {
+        setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, messages: change(c.messages), updatedAt: Date.now() } : c)));
+    };
+
+    const startNewChat = (nextTask: Task = task) => {
+        if (sending) return;
+        setActiveId(null);
+        setDraftTask(nextTask);
+        setError(null);
+        setMobileListOpen(false);
+        textareaRef.current?.focus();
+    };
+
+    const openChat = (id: string) => {
+        if (sending) return;
+        setActiveId(id);
+        setError(null);
+        setMobileListOpen(false);
+    };
+
+    const chooseTask = (next: Task) => {
         if (next === task) return;
-        setTask(next);
-        setMessages([]);
-        setError(null);
+        // Same rule as before: a different mode means a different conversation.
+        if (isEmpty) setDraftTask(next);
+        else startNewChat(next);
     };
 
-    const reset = () => {
-        setMessages([]);
-        setError(null);
-        setInput('');
-    };
-
-    const send = async () => {
-        if (!canSend) return;
-
-        const text = input.trim();
-        const history = messages.slice(-maxHistoryMessages).map(({ role, content }) => ({ role, content }));
-
-        setMessages((prev) => [...prev, { id: nextId++, role: 'user', content: text }]);
-        setInput('');
-        setError(null);
-        setSending(true);
-
+    const request = async (text: string, history: ChatMessage[], forTask: Task): Promise<Reply> => {
         try {
             const response = await fetch(route('assistant.chat'), {
                 method: 'POST',
@@ -81,28 +188,88 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
                     'X-Requested-With': 'XMLHttpRequest',
                     'X-XSRF-TOKEN': xsrfToken(),
                 },
-                body: JSON.stringify({ task, message: text, history }),
+                body: JSON.stringify({
+                    task: forTask,
+                    message: text,
+                    history: history.slice(-maxHistoryMessages).map(({ role, content }) => ({ role, content })),
+                }),
             });
 
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
                 // Validation (422) returns { message, errors }, other failures { message }.
-                setError(data.message ?? ta.genericError);
-                setInput(text); // give the text back so the user can retry
-                setMessages((prev) => prev.slice(0, -1));
-                return;
+                return { ok: false, message: data.message ?? ta.genericError };
             }
 
-            setMessages((prev) => [...prev, { id: nextId++, role: 'assistant', content: data.reply, truncated: data.truncated }]);
-            if (typeof data.remainingToday === 'number') setRemaining(data.remainingToday);
+            return { ok: true, reply: data.reply, truncated: !!data.truncated, remainingToday: data.remainingToday };
         } catch {
-            setError(ta.genericError);
-            setInput(text);
-            setMessages((prev) => prev.slice(0, -1));
-        } finally {
-            setSending(false);
+            return { ok: false, message: ta.genericError };
         }
+    };
+
+    const send = async (raw: string = input) => {
+        const text = raw.trim();
+        if (!configured || sending || !text || text.length > maxMessageChars || remaining <= 0) return;
+
+        let id = activeId;
+        const history = messages;
+        const isNew = !id;
+
+        if (!id) {
+            id = newId();
+            const created: Conversation = { id, title: titleFrom(text), task, messages: [], updatedAt: Date.now() };
+            setConversations((prev) => [created, ...prev]);
+            setActiveId(id);
+        }
+
+        const userMessage: ChatMessage = { id: newId(), role: 'user', content: text };
+        updateMessages(id, (m) => [...m, userMessage]);
+        setInput('');
+        setError(null);
+        setSending(true);
+
+        const result = await request(text, history, task);
+
+        if (result.ok) {
+            updateMessages(id, (m) => [...m, { id: newId(), role: 'assistant', content: result.reply, truncated: result.truncated }]);
+            if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday);
+        } else {
+            setError(result.message);
+            setInput(text); // give the text back so the user can retry
+            if (isNew) {
+                const failedId = id;
+                setConversations((prev) => prev.filter((c) => c.id !== failedId));
+                setActiveId(null);
+            } else {
+                updateMessages(id, (m) => m.filter((message) => message.id !== userMessage.id));
+            }
+        }
+
+        setSending(false);
+    };
+
+    const regenerate = async () => {
+        const last = messages[messages.length - 1];
+        const question = messages[messages.length - 2];
+        if (!active || sending || remaining <= 0 || last?.role !== 'assistant' || question?.role !== 'user') return;
+
+        const id = active.id;
+        updateMessages(id, (m) => m.filter((message) => message.id !== last.id));
+        setError(null);
+        setSending(true);
+
+        const result = await request(question.content, messages.slice(0, -2), active.task);
+
+        if (result.ok) {
+            updateMessages(id, (m) => [...m, { id: newId(), role: 'assistant', content: result.reply, truncated: result.truncated }]);
+            if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday);
+        } else {
+            setError(result.message);
+            updateMessages(id, (m) => [...m, last]); // keep the previous answer
+        }
+
+        setSending(false);
     };
 
     const submit: FormEventHandler = (e) => {
@@ -111,13 +278,14 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        // Enter sends, Shift+Enter adds a line; never send while an IME is composing text.
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             void send();
         }
     };
 
-    const copy = async (message: Message) => {
+    const copy = async (message: ChatMessage) => {
         try {
             await navigator.clipboard.writeText(message.content);
             setCopiedId(message.id);
@@ -127,140 +295,415 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
         }
     };
 
-    const mode = ta.modes[task];
+    const startRename = (c: Conversation) => {
+        setEditingId(c.id);
+        setEditingTitle(c.title);
+    };
+
+    const finishRename = () => {
+        const title = editingTitle.trim();
+        if (editingId && title) {
+            setConversations((prev) => prev.map((c) => (c.id === editingId ? { ...c, title: title.slice(0, 80) } : c)));
+        }
+        setEditingId(null);
+    };
+
+    const remove = (id: string) => {
+        if (sending && id === activeId) return;
+        setConversations((prev) => prev.filter((c) => c.id !== id));
+        if (id === activeId) setActiveId(null);
+    };
+
+    const removeAll = () => {
+        clearConversations(userId);
+        setConversations([]);
+        setActiveId(null);
+        setConfirmClearOpen(false);
+        setMobileListOpen(false);
+    };
+
+    const chatList = (
+        <div className="flex h-full min-h-0 flex-col gap-3">
+            <Button variant="outline" className="justify-start" onClick={() => startNewChat()} disabled={sending}>
+                <SquarePen />
+                {ta.newChat}
+            </Button>
+
+            <label className="relative block">
+                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+                <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={th.search}
+                    aria-label={th.search}
+                    className="bg-muted placeholder:text-muted-foreground focus-visible:ring-ring h-9 w-full rounded-xl ps-9 pe-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                />
+            </label>
+
+            <nav aria-label={th.title} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                {conversations.length === 0 && <p className="text-muted-foreground px-2 py-6 text-center text-sm">{th.empty}</p>}
+                {conversations.length > 0 && filtered.length === 0 && (
+                    <p className="text-muted-foreground px-2 py-6 text-center text-sm">{th.noResults}</p>
+                )}
+
+                {grouped.map((group) => (
+                    <div key={group.key} className="mb-3">
+                        <p className="text-muted-foreground px-2 pb-1 text-xs font-medium">{th.groups[group.key]}</p>
+                        <ul className="space-y-0.5">
+                            {group.items.map((c) => {
+                                const Icon = taskIcons[c.task];
+                                const isActive = c.id === activeId;
+
+                                return (
+                                    <li key={c.id} className="group/item relative">
+                                        {editingId === c.id ? (
+                                            <input
+                                                autoFocus
+                                                dir="auto"
+                                                value={editingTitle}
+                                                onChange={(e) => setEditingTitle(e.target.value)}
+                                                onBlur={finishRename}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') finishRename();
+                                                    if (e.key === 'Escape') setEditingId(null);
+                                                }}
+                                                aria-label={th.rename}
+                                                className="border-input bg-card focus-visible:ring-ring h-9 w-full rounded-lg border px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                            />
+                                        ) : (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openChat(c.id)}
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    className={cn(
+                                                        'flex h-9 w-full items-center gap-2 rounded-lg ps-2 pe-8 text-start text-sm transition-colors',
+                                                        isActive ? 'bg-accent font-medium' : 'hover:bg-accent/70',
+                                                    )}
+                                                >
+                                                    <Icon className="text-muted-foreground size-4 shrink-0" />
+                                                    <span dir="auto" className="truncate">
+                                                        {c.title}
+                                                    </span>
+                                                </button>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <button
+                                                            type="button"
+                                                            aria-label={ta.options}
+                                                            className="text-muted-foreground hover:text-foreground absolute end-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-opacity data-[state=open]:opacity-100 lg:opacity-0 lg:group-hover/item:opacity-100 lg:focus-visible:opacity-100"
+                                                        >
+                                                            <MoreHorizontal className="size-4" />
+                                                        </button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onSelect={() => startRename(c)}>
+                                                            <Pencil />
+                                                            {th.rename}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            onSelect={() => remove(c.id)}
+                                                            className="text-destructive focus:text-destructive"
+                                                        >
+                                                            <Trash2 />
+                                                            {th.delete}
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                ))}
+            </nav>
+
+            <div className="space-y-2 border-t pt-3">
+                <p className="text-muted-foreground text-xs leading-relaxed">{ta.historyNote}</p>
+                {conversations.length > 0 && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive w-full justify-start"
+                        onClick={() => setConfirmClearOpen(true)}
+                    >
+                        <Trash2 />
+                        {th.deleteAll}
+                    </Button>
+                )}
+            </div>
+        </div>
+    );
+
+    const composer = (
+        <form onSubmit={submit} className="w-full">
+            <div className="bg-card focus-within:ring-ring/40 rounded-[1.75rem] border p-2 shadow-[0_2px_12px_rgb(0_0_0/0.06)] transition-shadow focus-within:ring-2">
+                <textarea
+                    ref={textareaRef}
+                    dir="auto"
+                    rows={1}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={onKeyDown}
+                    placeholder={mode.placeholder}
+                    aria-label={mode.placeholder}
+                    disabled={!configured}
+                    className="placeholder:text-muted-foreground block max-h-[220px] min-h-11 w-full resize-none bg-transparent px-3 py-2.5 text-base leading-relaxed focus:outline-none disabled:opacity-60"
+                />
+                <div className="flex items-center gap-2 px-1">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon" className="size-9" aria-label={ta.options} disabled={sending}>
+                                <Plus className="size-5" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" side="top" className="w-56">
+                            <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">{ta.mode}</DropdownMenuLabel>
+                            <DropdownMenuRadioGroup value={task} onValueChange={(v) => chooseTask(v as Task)}>
+                                {TASKS.map((key) => {
+                                    const Icon = taskIcons[key];
+                                    return (
+                                        <DropdownMenuRadioItem key={key} value={key} className="gap-2">
+                                            <Icon className="size-4" />
+                                            {ta.modes[key].label}
+                                        </DropdownMenuRadioItem>
+                                    );
+                                })}
+                            </DropdownMenuRadioGroup>
+                            {!isEmpty && (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <p className="text-muted-foreground px-2 py-1.5 text-xs">{ta.modeChangeNote}</p>
+                                </>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <span className="bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium">
+                        {(() => {
+                            const Icon = taskIcons[task];
+                            return <Icon className="size-3.5" />;
+                        })()}
+                        {mode.label}
+                    </span>
+
+                    <span
+                        dir="ltr"
+                        className={cn(
+                            'text-muted-foreground ms-auto text-xs tabular-nums',
+                            input.length < maxMessageChars * 0.8 && 'sr-only',
+                            input.length > maxMessageChars && 'text-red-600',
+                        )}
+                    >
+                        {format(ta.chars, { count: input.length, max: maxMessageChars })}
+                    </span>
+
+                    <Button
+                        type="submit"
+                        size="icon"
+                        disabled={!canSend}
+                        aria-label={sending ? ta.sending : ta.send}
+                        className={cn('size-9', input.length >= maxMessageChars * 0.8 ? '' : 'ms-auto')}
+                    >
+                        {sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp className="size-5" />}
+                    </Button>
+                </div>
+            </div>
+            <p className="text-muted-foreground mt-2 text-center text-xs">
+                {format(ta.remaining, { count: remaining, limit: dailyLimit })}
+                <span className="hidden sm:inline"> · {ta.shortcut}</span>
+                <span className="block sm:inline">
+                    <span className="hidden sm:inline"> · </span>
+                    {ta.disclaimer}
+                </span>
+            </p>
+        </form>
+    );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={ta.pageTitle} />
 
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 md:p-6">
-                <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                        <h1 className="text-xl font-semibold">{ta.title}</h1>
-                        <p className="text-muted-foreground text-sm">{ta.description}</p>
-                    </div>
-                    {messages.length > 0 && (
-                        <Button variant="outline" size="sm" onClick={reset} disabled={sending}>
-                            <RotateCcw />
-                            {ta.newChat}
+            <div className="flex h-[calc(100svh-4rem)] min-h-0 md:h-[calc(100svh-5rem)]">
+                {/* Chat list: a column on large screens, a sheet on small ones. */}
+                <aside className="bg-sand/60 hidden w-72 shrink-0 border-e p-3 lg:block">{chatList}</aside>
+                <Sheet open={mobileListOpen} onOpenChange={setMobileListOpen}>
+                    <SheetContent side={dir === 'rtl' ? 'right' : 'left'} dir={dir} className="flex w-80 flex-col p-4 pt-12">
+                        <SheetTitle className="sr-only">{th.title}</SheetTitle>
+                        {chatList}
+                    </SheetContent>
+                </Sheet>
+
+                <section className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex items-center gap-2 px-3 pt-3 lg:hidden">
+                        <Button variant="ghost" size="icon" onClick={() => setMobileListOpen(true)} aria-label={th.open}>
+                            <PanelLeft className="rtl:-scale-x-100" />
                         </Button>
+                        <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-medium">
+                            {active?.title ?? ta.newChat}
+                        </span>
+                        <Button variant="ghost" size="icon" onClick={() => startNewChat()} disabled={sending} aria-label={ta.newChat}>
+                            <SquarePen />
+                        </Button>
+                    </div>
+
+                    {!configured && (
+                        <div
+                            role="alert"
+                            className="mx-auto mt-4 flex w-full max-w-3xl gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300"
+                        >
+                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                            {ta.notConfigured}
+                        </div>
                     )}
-                </header>
 
-                {!configured && (
-                    <div
-                        role="alert"
-                        className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300"
-                    >
-                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                        {ta.notConfigured}
-                    </div>
-                )}
+                    {storageFailed && (
+                        <div role="status" className="text-muted-foreground mx-auto mt-3 w-full max-w-3xl px-4 text-center text-xs">
+                            {th.storageError}
+                        </div>
+                    )}
 
-                {/* Mode tabs */}
-                <div>
-                    <div role="tablist" className="bg-muted inline-flex gap-1 rounded-lg p-1">
-                        {(Object.keys(ta.modes) as Task[]).map((key) => {
-                            const Icon = taskIcons[key];
-                            return (
-                                <button
-                                    key={key}
-                                    role="tab"
-                                    aria-selected={task === key}
-                                    onClick={() => changeTask(key)}
-                                    disabled={sending}
-                                    className={cn(
-                                        'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors',
-                                        task === key ? 'bg-background font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground',
-                                    )}
-                                >
-                                    <Icon className="size-4" />
-                                    {ta.modes[key].label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                    <p className="text-muted-foreground mt-1.5 text-xs">{ta.modeChangeNote}</p>
-                </div>
-
-                {/* Conversation */}
-                <section aria-live="polite" className="bg-card flex min-h-64 flex-1 flex-col gap-4 rounded-2xl border p-4">
-                    {messages.length === 0 && !sending && <p className="text-muted-foreground m-auto max-w-sm text-center text-sm">{mode.empty}</p>}
-
-                    {messages.map((message) => (
-                        <div key={message.id} className={cn('flex flex-col gap-1', message.role === 'user' ? 'items-start' : 'items-end')}>
-                            <span className="text-muted-foreground text-xs">{message.role === 'user' ? ta.you : ta.ai}</span>
-                            <div
-                                dir="auto"
-                                className={cn(
-                                    'max-w-[90%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap',
-                                    message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted',
-                                )}
-                            >
-                                {message.content}
-                            </div>
-                            {message.role === 'assistant' && (
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => copy(message)}>
-                                        {copiedId === message.id ? <Check /> : <Copy />}
-                                        {copiedId === message.id ? ta.copied : ta.copy}
-                                    </Button>
-                                    {message.truncated && <span className="text-xs text-amber-700 dark:text-amber-400">{ta.truncated}</span>}
+                    {isEmpty ? (
+                        <div className="flex flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-4 py-8">
+                            <div className="text-center">
+                                <div className="bg-primary text-primary-foreground mx-auto mb-4 flex size-12 items-center justify-center rounded-[0.9rem] shadow-sm">
+                                    <AppLogoIcon className="size-7 fill-current" />
                                 </div>
-                            )}
-                        </div>
-                    ))}
+                                <h1 className="text-2xl font-semibold sm:text-3xl">{ta.greeting}</h1>
+                                <p className="text-muted-foreground mt-2 text-sm">{mode.empty}</p>
+                            </div>
 
-                    {sending && (
-                        <div className="text-muted-foreground flex items-center justify-end gap-2 text-sm">
-                            <LoaderCircle className="size-4 animate-spin" />
-                            {ta.sending}
+                            <div className="w-full max-w-3xl">{composer}</div>
+
+                            <div className="flex max-w-3xl flex-wrap justify-center gap-2">
+                                {ta.suggestions[task].map((suggestion) => (
+                                    <button
+                                        key={suggestion}
+                                        type="button"
+                                        onClick={() => {
+                                            setInput(suggestion);
+                                            textareaRef.current?.focus();
+                                        }}
+                                        disabled={!configured}
+                                        className="bg-card hover:bg-accent rounded-full border px-4 py-2 text-sm transition-colors disabled:opacity-50"
+                                    >
+                                        {suggestion}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto">
+                                <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+                                    {messages.map((message, index) =>
+                                        message.role === 'user' ? (
+                                            <div key={message.id} className="flex justify-end">
+                                                <div
+                                                    dir="auto"
+                                                    className="bg-secondary max-w-[85%] rounded-3xl px-4 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap"
+                                                >
+                                                    <span className="sr-only">{ta.you}: </span>
+                                                    {message.content}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div key={message.id} className="flex gap-3">
+                                                <div className="bg-primary text-primary-foreground mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg">
+                                                    <AppLogoIcon className="size-4 fill-current" />
+                                                    <span className="sr-only">{ta.ai}</span>
+                                                </div>
+                                                <div className="min-w-0 flex-1 text-[15px]">
+                                                    <ChatMarkdown content={message.content} />
+                                                    {message.truncated && (
+                                                        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">{ta.truncated}</p>
+                                                    )}
+                                                    <div className="text-muted-foreground mt-2 flex items-center gap-1">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="h-8 px-2 text-xs"
+                                                            onClick={() => copy(message)}
+                                                            aria-label={ta.copy}
+                                                        >
+                                                            {copiedId === message.id ? <Check /> : <Copy />}
+                                                            <span className="hidden sm:inline">{copiedId === message.id ? ta.copied : ta.copy}</span>
+                                                        </Button>
+                                                        {index === messages.length - 1 && (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="h-8 px-2 text-xs"
+                                                                onClick={() => void regenerate()}
+                                                                disabled={sending || remaining <= 0}
+                                                                aria-label={ta.regenerate}
+                                                            >
+                                                                <RotateCcw />
+                                                                <span className="hidden sm:inline">{ta.regenerate}</span>
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ),
+                                    )}
+
+                                    {sending && (
+                                        <div className="text-muted-foreground flex items-center gap-3 text-sm">
+                                            <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-lg">
+                                                <LoaderCircle className="size-4 animate-spin" />
+                                            </div>
+                                            {ta.sending}
+                                        </div>
+                                    )}
+                                    <div ref={endRef} />
+                                </div>
+                            </div>
+
+                            <div className="mx-auto w-full max-w-3xl px-4 pt-2 pb-4">
+                                {error && (
+                                    <div
+                                        role="alert"
+                                        className="mb-2 flex gap-2 rounded-xl border border-red-600/20 bg-red-600/10 p-3 text-sm text-red-700 dark:text-red-400"
+                                    >
+                                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                                        {error}
+                                    </div>
+                                )}
+                                {composer}
+                            </div>
+                        </>
+                    )}
+
+                    {isEmpty && error && (
+                        <div
+                            role="alert"
+                            className="mx-auto mb-4 flex w-full max-w-3xl gap-2 rounded-xl border border-red-600/20 bg-red-600/10 p-3 text-sm text-red-700 dark:text-red-400"
+                        >
+                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                            {error}
                         </div>
                     )}
-                    <div ref={endRef} />
                 </section>
-
-                {error && (
-                    <div
-                        role="alert"
-                        className="flex gap-2 rounded-lg border border-red-600/20 bg-red-600/10 p-3 text-sm text-red-700 dark:text-red-400"
-                    >
-                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                        {error}
-                    </div>
-                )}
-
-                {/* Composer */}
-                <form onSubmit={submit} className="space-y-2">
-                    <textarea
-                        dir="auto"
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={onKeyDown}
-                        placeholder={mode.placeholder}
-                        aria-label={mode.placeholder}
-                        disabled={!configured || sending}
-                        rows={task === 'summarize' ? 6 : 3}
-                        className="border-input bg-background focus-visible:ring-ring w-full resize-y rounded-xl border px-3 py-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                            <span>{format(ta.remaining, { count: remaining, limit: dailyLimit })}</span>
-                            <span className={cn(input.length > maxMessageChars && 'text-red-600')} dir="ltr">
-                                {format(ta.chars, { count: input.length, max: maxMessageChars })}
-                            </span>
-                            <span className="hidden sm:inline">{ta.shortcut}</span>
-                        </div>
-                        <Button type="submit" disabled={!canSend}>
-                            {sending ? <LoaderCircle className="animate-spin" /> : <Send className="rtl:-scale-x-100" />}
-                            {ta.send}
-                        </Button>
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                        {ta.historyNote} {ta.disclaimer}
-                    </p>
-                </form>
             </div>
+
+            <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+                <DialogContent>
+                    <DialogTitle>{th.deleteAllTitle}</DialogTitle>
+                    <DialogDescription>{th.deleteAllBody}</DialogDescription>
+                    <DialogFooter className="gap-2">
+                        <DialogClose asChild>
+                            <Button variant="secondary">{th.cancel}</Button>
+                        </DialogClose>
+                        <Button variant="destructive" onClick={removeAll}>
+                            {th.confirm}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }
