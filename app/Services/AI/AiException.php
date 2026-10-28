@@ -24,6 +24,11 @@ class AiException extends RuntimeException
 
     public const EMPTY_REPLY = 'empty_reply';
 
+    /** The search provider's content audit refused the query. */
+    public const SEARCH_BLOCKED = 'search_blocked';
+
+    public const SEARCH_UNAVAILABLE = 'search_unavailable';
+
     public function __construct(public readonly string $reason, string $logMessage = '')
     {
         parent::__construct($logMessage ?: $reason);
@@ -40,6 +45,7 @@ class AiException extends RuntimeException
     {
         return match ($this->reason) {
             self::TIMEOUT => 504,
+            self::SEARCH_BLOCKED => 422,
             self::NOT_CONFIGURED, self::AUTH, self::RATE_LIMITED => 503,
             default => 502,
         };

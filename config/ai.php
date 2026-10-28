@@ -28,6 +28,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Web search (website assistant only)
+    |--------------------------------------------------------------------------
+    |
+    | Uses Kimi's search API with the Kimi key above (billed per successful
+    | search). The model first writes a short English query, because Kimi's
+    | content audit rejects Arabic queries. Queries and results are never logged.
+    |
+    */
+
+    'web_search' => [
+        'enabled' => (bool) env('AI_WEB_SEARCH', true),
+        'results' => (int) env('AI_WEB_SEARCH_RESULTS', 5), // 1..20
+        'timeout' => (int) env('AI_WEB_SEARCH_TIMEOUT', 20), // seconds, 1..60
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Providers
     |--------------------------------------------------------------------------
     |

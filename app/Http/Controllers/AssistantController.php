@@ -25,18 +25,20 @@ class AssistantController extends Controller
             'remainingToday' => $this->chat->remainingToday($request->user()),
             'maxMessageChars' => config('ai.max_message_chars'),
             'maxHistoryMessages' => config('ai.max_history_messages'),
+            'webSearchAvailable' => $this->chat->webSearchAvailable(),
         ]);
     }
 
     public function chat(AssistantChatRequest $request): JsonResponse
     {
         try {
-            [$result, $remaining] = $this->chat->reply(
+            [$result, $remaining, $sources] = $this->chat->reply(
                 $request->user(),
                 AssistantTask::from($request->validated('task')),
                 $request->validated('message'),
                 $request->validated('history', []),
                 channel: 'web',
+                webSearch: $request->boolean('web_search'),
             );
         } catch (DailyLimitReached $e) {
             return response()->json(['message' => $e->userMessage()], 429);
@@ -48,6 +50,8 @@ class AssistantController extends Controller
             'reply' => $result->content,
             'truncated' => $result->truncated(),
             'remainingToday' => $remaining,
+            // Only title, link and site name of each source go to the browser.
+            'sources' => array_map(fn ($source) => $source->toSource(), $sources),
         ]);
     }
 }

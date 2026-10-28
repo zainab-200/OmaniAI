@@ -27,6 +27,7 @@ class AssistantChatRequest extends FormRequest
             'history' => ['sometimes', 'array', 'max:'.config('ai.max_history_messages')],
             'history.*.role' => ['required', Rule::in(['user', 'assistant'])],
             'history.*.content' => ['required', 'string', 'max:'.$maxChars],
+            'web_search' => ['sometimes', 'boolean'],
         ];
     }
 

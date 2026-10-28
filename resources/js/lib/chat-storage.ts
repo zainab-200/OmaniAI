@@ -7,11 +7,17 @@
 
 export type Task = 'chat' | 'summarize' | 'write';
 
+/** A web page the reply was based on (only what the server sends: title, link, site). */
+export type Source = { title: string; url: string; site: string };
+
 export type ChatMessage = {
     id: string;
     role: 'user' | 'assistant';
     content: string;
     truncated?: boolean;
+    /** True when this reply used web search (regenerate searches again). */
+    searched?: boolean;
+    sources?: Source[];
 };
 
 export type Conversation = {
@@ -41,9 +47,21 @@ export function titleFrom(text: string): string {
     return line.length > 48 ? `${line.slice(0, 48).trimEnd()}…` : line;
 }
 
+/** Only http(s) links are kept, so a hand-edited entry can't turn into a javascript: link. */
+export function isSource(value: unknown): value is Source {
+    const s = value as Source;
+    return !!s && typeof s.title === 'string' && typeof s.site === 'string' && typeof s.url === 'string' && /^https?:\/\//i.test(s.url);
+}
+
 function isMessage(value: unknown): value is ChatMessage {
     const m = value as ChatMessage;
-    return !!m && typeof m.id === 'string' && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string';
+    return (
+        !!m &&
+        typeof m.id === 'string' &&
+        (m.role === 'user' || m.role === 'assistant') &&
+        typeof m.content === 'string' &&
+        (m.sources === undefined || (Array.isArray(m.sources) && m.sources.every(isSource)))
+    );
 }
 
 function isConversation(value: unknown): value is Conversation {

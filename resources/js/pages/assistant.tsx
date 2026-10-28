@@ -18,8 +18,10 @@ import AppLayout from '@/layouts/app-layout';
 import {
     type ChatMessage,
     type Conversation,
+    type Source,
     type Task,
     clearConversations,
+    isSource,
     loadConversations,
     newId,
     saveConversations,
@@ -34,6 +36,7 @@ import {
     Check,
     Copy,
     FileText,
+    Globe,
     LoaderCircle,
     MessageSquareText,
     MoreHorizontal,
@@ -54,9 +57,10 @@ interface AssistantProps {
     remainingToday: number;
     maxMessageChars: number;
     maxHistoryMessages: number;
+    webSearchAvailable: boolean;
 }
 
-type Reply = { ok: true; reply: string; truncated: boolean; remainingToday?: number } | { ok: false; message: string };
+type Reply = { ok: true; reply: string; truncated: boolean; sources: Source[]; remainingToday?: number } | { ok: false; message: string };
 
 const taskIcons = { chat: MessageSquareText, summarize: FileText, write: PenLine };
 const TASKS: Task[] = ['chat', 'summarize', 'write'];
@@ -80,7 +84,14 @@ function groupOf(timestamp: number): Group {
     return 'older';
 }
 
-export default function Assistant({ configured, dailyLimit, remainingToday, maxMessageChars, maxHistoryMessages }: AssistantProps) {
+export default function Assistant({
+    configured,
+    dailyLimit,
+    remainingToday,
+    maxMessageChars,
+    maxHistoryMessages,
+    webSearchAvailable,
+}: AssistantProps) {
     const { t, dir } = useLocale();
     const ta = t.assistant;
     const th = ta.history;
@@ -97,6 +108,8 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
     const [error, setError] = useState<string | null>(null);
     const [remaining, setRemaining] = useState(remainingToday);
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [webSearch, setWebSearch] = useState(false);
+    const [searching, setSearching] = useState(false);
 
     const [query, setQuery] = useState('');
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -178,7 +191,9 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
         else startNewChat(next);
     };
 
-    const request = async (text: string, history: ChatMessage[], forTask: Task): Promise<Reply> => {
+    const request = async (text: string, history: ChatMessage[], forTask: Task, withSearch: boolean): Promise<Reply> => {
+        setSearching(withSearch);
+
         try {
             const response = await fetch(route('assistant.chat'), {
                 method: 'POST',
@@ -192,6 +207,7 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
                     task: forTask,
                     message: text,
                     history: history.slice(-maxHistoryMessages).map(({ role, content }) => ({ role, content })),
+                    web_search: withSearch,
                 }),
             });
 
@@ -202,11 +218,25 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
                 return { ok: false, message: data.message ?? ta.genericError };
             }
 
-            return { ok: true, reply: data.reply, truncated: !!data.truncated, remainingToday: data.remainingToday };
+            return {
+                ok: true,
+                reply: data.reply,
+                truncated: !!data.truncated,
+                sources: Array.isArray(data.sources) ? data.sources.filter(isSource) : [],
+                remainingToday: data.remainingToday,
+            };
         } catch {
             return { ok: false, message: ta.genericError };
         }
     };
+
+    const answer = (result: Extract<Reply, { ok: true }>, withSearch: boolean): ChatMessage => ({
+        id: newId(),
+        role: 'assistant',
+        content: result.reply,
+        truncated: result.truncated,
+        ...(withSearch ? { searched: true, sources: result.sources } : {}),
+    });
 
     const send = async (raw: string = input) => {
         const text = raw.trim();
@@ -229,10 +259,11 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
         setError(null);
         setSending(true);
 
-        const result = await request(text, history, task);
+        const withSearch = webSearchAvailable && webSearch;
+        const result = await request(text, history, task, withSearch);
 
         if (result.ok) {
-            updateMessages(id, (m) => [...m, { id: newId(), role: 'assistant', content: result.reply, truncated: result.truncated }]);
+            updateMessages(id, (m) => [...m, answer(result, withSearch)]);
             if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday);
         } else {
             setError(result.message);
@@ -259,10 +290,11 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
         setError(null);
         setSending(true);
 
-        const result = await request(question.content, messages.slice(0, -2), active.task);
+        const withSearch = webSearchAvailable && !!last.searched;
+        const result = await request(question.content, messages.slice(0, -2), active.task, withSearch);
 
         if (result.ok) {
-            updateMessages(id, (m) => [...m, { id: newId(), role: 'assistant', content: result.reply, truncated: result.truncated }]);
+            updateMessages(id, (m) => [...m, answer(result, withSearch)]);
             if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday);
         } else {
             setError(result.message);
@@ -482,6 +514,25 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
                         </DropdownMenuContent>
                     </DropdownMenu>
 
+                    {webSearchAvailable && (
+                        <button
+                            type="button"
+                            onClick={() => setWebSearch((on) => !on)}
+                            aria-pressed={webSearch}
+                            title={ta.webSearch}
+                            disabled={sending}
+                            className={cn(
+                                'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-50',
+                                webSearch
+                                    ? 'border-primary/30 bg-primary/10 text-primary'
+                                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                            )}
+                        >
+                            <Globe className="size-3.5" />
+                            {ta.webSearchShort}
+                        </button>
+                    )}
+
                     <span className="bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium">
                         {(() => {
                             const Icon = taskIcons[task];
@@ -618,6 +669,32 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
                                                 </div>
                                                 <div className="min-w-0 flex-1 text-[15px]">
                                                     <ChatMarkdown content={message.content} />
+                                                    {message.sources && message.sources.length > 0 && (
+                                                        <div className="mt-3">
+                                                            <p className="text-muted-foreground mb-1.5 text-xs font-medium">{ta.sources}</p>
+                                                            <ol className="flex flex-wrap gap-1.5">
+                                                                {message.sources.map((source, n) => (
+                                                                    <li key={source.url + n}>
+                                                                        <a
+                                                                            href={source.url}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer nofollow"
+                                                                            title={source.title}
+                                                                            className="bg-muted hover:bg-accent inline-flex max-w-64 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors"
+                                                                        >
+                                                                            <span className="text-muted-foreground tabular-nums">{n + 1}</span>
+                                                                            <span dir="auto" className="truncate">
+                                                                                {source.site || source.title}
+                                                                            </span>
+                                                                        </a>
+                                                                    </li>
+                                                                ))}
+                                                            </ol>
+                                                        </div>
+                                                    )}
+                                                    {message.searched && message.sources?.length === 0 && (
+                                                        <p className="text-muted-foreground mt-2 text-xs">{ta.noSources}</p>
+                                                    )}
                                                     {message.truncated && (
                                                         <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">{ta.truncated}</p>
                                                     )}
@@ -656,7 +733,7 @@ export default function Assistant({ configured, dailyLimit, remainingToday, maxM
                                             <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-lg">
                                                 <LoaderCircle className="size-4 animate-spin" />
                                             </div>
-                                            {ta.sending}
+                                            {searching ? ta.searching : ta.sending}
                                         </div>
                                     )}
                                     <div ref={endRef} />
