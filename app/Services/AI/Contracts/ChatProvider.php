@@ -20,6 +20,9 @@ interface ChatProvider
     /** Whether the provider has the credentials it needs. */
     public function isConfigured(): bool;
 
+    /** Whether the model can read images sent with a message (ChatMessage::$images). */
+    public function supportsImages(): bool;
+
     /**
      * @param  list<ChatMessage>  $messages
      *

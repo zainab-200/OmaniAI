@@ -32,6 +32,9 @@ class AiException extends RuntimeException
     /** Kimi's risk control refused to open a linked page. */
     public const FETCH_BLOCKED = 'fetch_blocked';
 
+    /** Images are turned off, or the current model cannot read them. */
+    public const IMAGES_UNSUPPORTED = 'images_unsupported';
+
     public function __construct(public readonly string $reason, string $logMessage = '')
     {
         parent::__construct($logMessage ?: $reason);
@@ -48,7 +51,7 @@ class AiException extends RuntimeException
     {
         return match ($this->reason) {
             self::TIMEOUT => 504,
-            self::SEARCH_BLOCKED => 422,
+            self::SEARCH_BLOCKED, self::IMAGES_UNSUPPORTED => 422,
             self::NOT_CONFIGURED, self::AUTH, self::RATE_LIMITED => 503,
             default => 502,
         };

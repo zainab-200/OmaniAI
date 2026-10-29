@@ -44,6 +44,12 @@ class KimiProvider implements ChatProvider
         return filled($this->config['api_key'] ?? null);
     }
 
+    /** kimi-k2.6 is a vision model (base64 images only): https://platform.kimi.ai/docs/guide/use-kimi-vision-model */
+    public function supportsImages(): bool
+    {
+        return (bool) ($this->config['vision'] ?? false);
+    }
+
     public function chat(#[\SensitiveParameter] array $messages): ChatResult
     {
         if (! $this->isConfigured()) {

@@ -54,6 +54,21 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Images (website assistant only)
+    |--------------------------------------------------------------------------
+    |
+    | One image per message, sent to the provider with that message only and
+    | never stored on the server or logged. Needs a provider with vision.
+    |
+    */
+
+    'images' => [
+        'enabled' => (bool) env('AI_IMAGES', true),
+        'max_bytes' => (int) env('AI_IMAGE_MAX_BYTES', 5 * 1024 * 1024),
+    ],
+
     'url_fetch' => [
         'enabled' => (bool) env('AI_URL_FETCH', true),
         'max_links' => (int) env('AI_URL_FETCH_MAX_LINKS', 2),
@@ -83,6 +98,8 @@ return [
             // Hard cap on reply length (tokens). Clamped to 1..8192 in code.
             'max_completion_tokens' => (int) env('KIMI_MAX_COMPLETION_TOKENS', 1024),
             'timeout' => (int) env('KIMI_TIMEOUT', 60),
+            // kimi-k2.6 understands images. Set false if you switch to a text-only Kimi model.
+            'vision' => (bool) env('KIMI_VISION', true),
         ],
 
         // Self-hosted open-weight model via Ollama (opt-in: set AI_PROVIDER=ollama).

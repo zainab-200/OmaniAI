@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\ImageDataUrl;
 use App\Services\AI\AssistantTask;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,12 +24,20 @@ class AssistantChatRequest extends FormRequest
 
         return [
             'task' => ['required', Rule::enum(AssistantTask::class)],
-            'message' => ['required', 'string', 'max:'.$maxChars],
+            // A message may be just an image; otherwise text is required.
+            'message' => ['required_without:image', 'nullable', 'string', 'max:'.$maxChars],
             'history' => ['sometimes', 'array', 'max:'.config('ai.max_history_messages')],
             'history.*.role' => ['required', Rule::in(['user', 'assistant'])],
             'history.*.content' => ['required', 'string', 'max:'.$maxChars],
             'web_search' => ['sometimes', 'boolean'],
+            'image' => ['sometimes', 'nullable', 'string', new ImageDataUrl],
         ];
+    }
+
+    /** Same wording as a plain "required" message: the image alternative is shown in the UI. */
+    public function messages(): array
+    {
+        return ['message.required_without' => __('validation.required')];
     }
 
     public function attributes(): array
@@ -37,6 +46,7 @@ class AssistantChatRequest extends FormRequest
             'message' => __('ai.attributes.message'),
             'task' => __('ai.attributes.task'),
             'history' => __('ai.attributes.history'),
+            'image' => __('ai.attributes.image'),
         ];
     }
 }

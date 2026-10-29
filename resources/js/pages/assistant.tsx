@@ -27,6 +27,7 @@ import {
     saveConversations,
     titleFrom,
 } from '@/lib/chat-storage';
+import { ACCEPT_ATTRIBUTE, ImagePrepError, type PreparedImage, prepareImage } from '@/lib/image-prep';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
@@ -41,6 +42,7 @@ import {
     MessageSquareText,
     MoreHorizontal,
     PanelLeft,
+    Paperclip,
     PenLine,
     Pencil,
     Plus,
@@ -48,6 +50,7 @@ import {
     Search,
     SquarePen,
     Trash2,
+    X,
 } from 'lucide-react';
 import { FormEventHandler, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -59,6 +62,8 @@ interface AssistantProps {
     maxHistoryMessages: number;
     webSearchAvailable: boolean;
     linkReadingAvailable: boolean;
+    imagesAvailable: boolean;
+    maxImageBytes: number;
 }
 
 type Reply = { ok: true; reply: string; truncated: boolean; sources: Source[]; remainingToday?: number } | { ok: false; message: string };
@@ -93,6 +98,8 @@ export default function Assistant({
     maxHistoryMessages,
     webSearchAvailable,
     linkReadingAvailable,
+    imagesAvailable,
+    maxImageBytes,
 }: AssistantProps) {
     const { t, dir } = useLocale();
     const ta = t.assistant;
@@ -106,6 +113,11 @@ export default function Assistant({
     const [draftTask, setDraftTask] = useState<Task>('chat');
 
     const [input, setInput] = useState('');
+    const [attachment, setAttachment] = useState<PreparedImage | null>(null);
+    const [preparing, setPreparing] = useState(false);
+    const fileRef = useRef<HTMLInputElement>(null);
+    // Full-size images of this visit only, by user-message id, so "regenerate" can resend them.
+    const fullImages = useRef(new Map<string, string>());
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [remaining, setRemaining] = useState(remainingToday);
@@ -131,7 +143,23 @@ export default function Assistant({
     const mode = ta.modes[task];
     const isEmpty = messages.length === 0;
 
-    const canSend = configured && !sending && input.trim().length > 0 && input.length <= maxMessageChars && remaining > 0;
+    const canSend =
+        configured && !sending && !preparing && (input.trim().length > 0 || !!attachment) && input.length <= maxMessageChars && remaining > 0;
+
+    const attach = async (file: File | undefined | null) => {
+        if (!file || !imagesAvailable || sending) return;
+        setPreparing(true);
+        setError(null);
+        try {
+            setAttachment(await prepareImage(file, maxImageBytes));
+        } catch (e) {
+            const tooLarge = e instanceof ImagePrepError && e.reason === 'too_large';
+            setError(tooLarge ? format(ta.imageTooLarge, { mb: Math.round((maxImageBytes / 1048576) * 10) / 10 }) : ta.imageUnsupported);
+        } finally {
+            setPreparing(false);
+            if (fileRef.current) fileRef.current.value = '';
+        }
+    };
 
     // Load this account's chats from the browser once (never from the server).
     useEffect(() => {
@@ -194,7 +222,7 @@ export default function Assistant({
         else startNewChat(next);
     };
 
-    const request = async (text: string, history: ChatMessage[], forTask: Task, withSearch: boolean): Promise<Reply> => {
+    const request = async (text: string, history: ChatMessage[], forTask: Task, withSearch: boolean, image?: string): Promise<Reply> => {
         setActivity(linkReadingAvailable && /https?:\/\//i.test(text) ? 'reading' : withSearch ? 'searching' : 'thinking');
 
         try {
@@ -209,8 +237,10 @@ export default function Assistant({
                 body: JSON.stringify({
                     task: forTask,
                     message: text,
-                    history: history.slice(-maxHistoryMessages).map(({ role, content }) => ({ role, content })),
+                    // An image-only message has no text; the server needs some text in the history.
+                    history: history.slice(-maxHistoryMessages).map(({ role, content }) => ({ role, content: content || '[image]' })),
                     web_search: withSearch,
+                    ...(image ? { image } : {}),
                 }),
             });
 
@@ -244,7 +274,8 @@ export default function Assistant({
 
     const send = async (raw: string = input) => {
         const text = raw.trim();
-        if (!configured || sending || !text || text.length > maxMessageChars || remaining <= 0) return;
+        const image = attachment;
+        if (!configured || sending || preparing || (!text && !image) || text.length > maxMessageChars || remaining <= 0) return;
 
         let id = activeId;
         const history = messages;
@@ -252,26 +283,29 @@ export default function Assistant({
 
         if (!id) {
             id = newId();
-            const created: Conversation = { id, title: titleFrom(text), task, messages: [], updatedAt: Date.now() };
+            const created: Conversation = { id, title: titleFrom(text || ta.imageTitle), task, messages: [], updatedAt: Date.now() };
             setConversations((prev) => [created, ...prev]);
             setActiveId(id);
         }
 
-        const userMessage: ChatMessage = { id: newId(), role: 'user', content: text };
+        const userMessage: ChatMessage = { id: newId(), role: 'user', content: text, ...(image ? { image: image.thumb } : {}) };
+        if (image) fullImages.current.set(userMessage.id, image.dataUrl);
         updateMessages(id, (m) => [...m, userMessage]);
         setInput('');
+        setAttachment(null);
         setError(null);
         setSending(true);
 
         const withSearch = webSearchAvailable && webSearch;
-        const result = await request(text, history, task, withSearch);
+        const result = await request(text, history, task, withSearch, image?.dataUrl);
 
         if (result.ok) {
             updateMessages(id, (m) => [...m, answer(result, withSearch)]);
             if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday);
         } else {
             setError(result.message);
-            setInput(text); // give the text back so the user can retry
+            setInput(text); // give the text (and image) back so the user can retry
+            setAttachment(image);
             if (isNew) {
                 const failedId = id;
                 setConversations((prev) => prev.filter((c) => c.id !== failedId));
@@ -288,6 +322,8 @@ export default function Assistant({
         const last = messages[messages.length - 1];
         const question = messages[messages.length - 2];
         if (!active || sending || remaining <= 0 || last?.role !== 'assistant' || question?.role !== 'user') return;
+        const image = question.image ? fullImages.current.get(question.id) : undefined;
+        if (question.image && !image) return; // the full image is gone after a reload
 
         const id = active.id;
         updateMessages(id, (m) => m.filter((message) => message.id !== last.id));
@@ -295,7 +331,7 @@ export default function Assistant({
         setSending(true);
 
         const withSearch = webSearchAvailable && !!last.searched;
-        const result = await request(question.content, messages.slice(0, -2), active.task, withSearch);
+        const result = await request(question.content, messages.slice(0, -2), active.task, withSearch, image);
 
         if (result.ok) {
             updateMessages(id, (m) => [...m, answer(result, withSearch)]);
@@ -475,8 +511,42 @@ export default function Assistant({
     );
 
     const composer = (
-        <form onSubmit={submit} className="w-full">
+        <form
+            onSubmit={submit}
+            className="w-full"
+            onDragOver={(e) => {
+                if (imagesAvailable && e.dataTransfer.types.includes('Files')) e.preventDefault();
+            }}
+            onDrop={(e) => {
+                if (!imagesAvailable || e.dataTransfer.files.length === 0) return;
+                e.preventDefault();
+                void attach(e.dataTransfer.files[0]);
+            }}
+        >
             <div className="bg-card focus-within:ring-ring/40 rounded-[1.75rem] border p-2 shadow-[0_2px_12px_rgb(0_0_0/0.06)] transition-shadow focus-within:ring-2">
+                {(attachment || preparing) && (
+                    <div className="flex px-2 pt-1">
+                        {attachment ? (
+                            <div className="relative">
+                                <img src={attachment.thumb} alt={ta.imageAlt} className="size-16 rounded-xl border object-cover" />
+                                <button
+                                    type="button"
+                                    onClick={() => setAttachment(null)}
+                                    aria-label={ta.removeImage}
+                                    disabled={sending}
+                                    className="bg-foreground text-background absolute -end-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full shadow"
+                                >
+                                    <X className="size-3" />
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="text-muted-foreground flex h-16 items-center gap-2 text-xs">
+                                <LoaderCircle className="size-4 animate-spin" />
+                                {ta.preparingImage}
+                            </div>
+                        )}
+                    </div>
+                )}
                 <textarea
                     ref={textareaRef}
                     dir="auto"
@@ -484,6 +554,13 @@ export default function Assistant({
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={onKeyDown}
+                    onPaste={(e) => {
+                        const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'));
+                        if (imagesAvailable && file) {
+                            e.preventDefault();
+                            void attach(file);
+                        }
+                    }}
                     placeholder={mode.placeholder}
                     aria-label={mode.placeholder}
                     disabled={!configured}
@@ -517,6 +594,30 @@ export default function Assistant({
                             )}
                         </DropdownMenuContent>
                     </DropdownMenu>
+
+                    {imagesAvailable && (
+                        <>
+                            <input
+                                ref={fileRef}
+                                type="file"
+                                accept={ACCEPT_ATTRIBUTE}
+                                className="hidden"
+                                onChange={(e) => void attach(e.target.files?.[0])}
+                            />
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-9"
+                                onClick={() => fileRef.current?.click()}
+                                aria-label={ta.addImage}
+                                title={ta.addImage}
+                                disabled={sending || preparing}
+                            >
+                                <Paperclip className="size-5" />
+                            </Button>
+                        </>
+                    )}
 
                     {webSearchAvailable && (
                         <button
@@ -662,6 +763,13 @@ export default function Assistant({
                                                     className="bg-secondary max-w-[85%] rounded-3xl px-4 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap"
                                                 >
                                                     <span className="sr-only">{ta.you}: </span>
+                                                    {message.image && (
+                                                        <img
+                                                            src={message.image}
+                                                            alt={ta.imageAlt}
+                                                            className={cn('max-h-48 rounded-2xl', message.content && 'mb-2')}
+                                                        />
+                                                    )}
                                                     {message.content}
                                                 </div>
                                             </div>
@@ -713,19 +821,20 @@ export default function Assistant({
                                                             {copiedId === message.id ? <Check /> : <Copy />}
                                                             <span className="hidden sm:inline">{copiedId === message.id ? ta.copied : ta.copy}</span>
                                                         </Button>
-                                                        {index === messages.length - 1 && (
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                className="h-8 px-2 text-xs"
-                                                                onClick={() => void regenerate()}
-                                                                disabled={sending || remaining <= 0}
-                                                                aria-label={ta.regenerate}
-                                                            >
-                                                                <RotateCcw />
-                                                                <span className="hidden sm:inline">{ta.regenerate}</span>
-                                                            </Button>
-                                                        )}
+                                                        {index === messages.length - 1 &&
+                                                            (!messages[index - 1]?.image || fullImages.current.has(messages[index - 1].id)) && (
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    className="h-8 px-2 text-xs"
+                                                                    onClick={() => void regenerate()}
+                                                                    disabled={sending || remaining <= 0}
+                                                                    aria-label={ta.regenerate}
+                                                                >
+                                                                    <RotateCcw />
+                                                                    <span className="hidden sm:inline">{ta.regenerate}</span>
+                                                                </Button>
+                                                            )}
                                                     </div>
                                                 </div>
                                             </div>

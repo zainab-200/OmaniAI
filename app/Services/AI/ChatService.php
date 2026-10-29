@@ -62,6 +62,11 @@ class ChatService
         return $this->fetch->isAvailable();
     }
 
+    public function imagesAvailable(): bool
+    {
+        return (bool) config('ai.images.enabled') && $this->ai->provider()->supportsImages();
+    }
+
     /**
      * @param  list<array{role: string, content: string}>  $history
      * @return array{0: ChatResult, 1: int, 2: list<FetchedPage|SearchResult>} The reply, the requests left today and the web sources used.
@@ -79,11 +84,17 @@ class ChatService
         ?int $apiKeyId = null,
         bool $webSearch = false,
         bool $readLinks = false,
+        #[\SensitiveParameter] ?string $image = null,
     ): array {
         $remaining = $this->remainingToday($user);
 
         if ($remaining <= 0) {
             throw new DailyLimitReached($this->dailyLimit());
+        }
+
+        // Refused before any paid call; not counted, like a missing key.
+        if ($image !== null && ! $this->imagesAvailable()) {
+            throw new AiException(AiException::IMAGES_UNSUPPORTED);
         }
 
         $provider = $this->ai->provider();
@@ -105,7 +116,7 @@ class ChatService
         $links = $readLinks && $this->fetch->isAvailable() ? $this->fetch->linksIn($message) : [];
         $webContext = $webSearch || $links !== [];
 
-        $run = function () use ($provider, $task, $message, $history, $webSearch, $links, $webContext, &$sources, &$extraPromptTokens, &$extraCompletionTokens): ChatResult {
+        $run = function () use ($provider, $task, $message, $history, $image, $webSearch, $links, $webContext, &$sources, &$extraPromptTokens, &$extraCompletionTokens): ChatResult {
             // Checked before anything is fetched, so a disabled search never costs a page read.
             if ($webSearch && ! $this->search->isAvailable()) {
                 throw new AiException(AiException::NOT_CONFIGURED);
@@ -131,7 +142,9 @@ class ChatService
             foreach ($history as $item) {
                 $messages[] = new ChatMessage($item['role'], $item['content']);
             }
-            $messages[] = new ChatMessage('user', $message);
+            // The image goes with the latest message only; earlier images are not re-sent.
+            $text = $message !== '' ? $message : 'The user sent this image without text. Describe it and point out anything notable.';
+            $messages[] = new ChatMessage('user', $text, $image !== null ? [$image] : []);
 
             return $provider->chat($messages);
         };
@@ -140,7 +153,7 @@ class ChatService
             $result = $webContext ? $this->timeLimit->extendFor(self::WEB_TIME_LIMIT, $run) : $run();
         } catch (AiException $e) {
             // Not counted against the user when the server simply has no key yet.
-            if ($e->reason !== AiException::NOT_CONFIGURED) {
+            if (! in_array($e->reason, [AiException::NOT_CONFIGURED, AiException::IMAGES_UNSUPPORTED], true)) {
                 AiRequest::create($log + [
                     'status' => 'error',
                     'error_type' => $e->reason,

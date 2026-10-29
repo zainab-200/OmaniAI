@@ -56,6 +56,12 @@ class OllamaProvider implements ChatProvider
         return filled($this->config['base_url'] ?? null) && filled($this->config['model'] ?? null);
     }
 
+    /** The default model (qwen3) reads text only, and images are not wired for Ollama's API yet. */
+    public function supportsImages(): bool
+    {
+        return false;
+    }
+
     public function chat(#[\SensitiveParameter] array $messages): ChatResult
     {
         if (! $this->isConfigured()) {

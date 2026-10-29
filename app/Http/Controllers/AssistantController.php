@@ -27,6 +27,8 @@ class AssistantController extends Controller
             'maxHistoryMessages' => config('ai.max_history_messages'),
             'webSearchAvailable' => $this->chat->webSearchAvailable(),
             'linkReadingAvailable' => $this->chat->linkReadingAvailable(),
+            'imagesAvailable' => $this->chat->imagesAvailable(),
+            'maxImageBytes' => (int) config('ai.images.max_bytes'),
         ]);
     }
 
@@ -36,11 +38,12 @@ class AssistantController extends Controller
             [$result, $remaining, $sources] = $this->chat->reply(
                 $request->user(),
                 AssistantTask::from($request->validated('task')),
-                $request->validated('message'),
+                (string) $request->validated('message'),
                 $request->validated('history', []),
                 channel: 'web',
                 webSearch: $request->boolean('web_search'),
                 readLinks: true,
+                image: $request->validated('image'),
             );
         } catch (DailyLimitReached $e) {
             return response()->json(['message' => $e->userMessage()], 429);

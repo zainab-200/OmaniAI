@@ -18,6 +18,8 @@ export type ChatMessage = {
     /** True when this reply used web search (regenerate searches again). */
     searched?: boolean;
     sources?: Source[];
+    /** Small JPEG thumbnail of an image the user attached (the full image is never stored). */
+    image?: string;
 };
 
 export type Conversation = {
@@ -60,7 +62,8 @@ function isMessage(value: unknown): value is ChatMessage {
         typeof m.id === 'string' &&
         (m.role === 'user' || m.role === 'assistant') &&
         typeof m.content === 'string' &&
-        (m.sources === undefined || (Array.isArray(m.sources) && m.sources.every(isSource)))
+        (m.sources === undefined || (Array.isArray(m.sources) && m.sources.every(isSource))) &&
+        (m.image === undefined || (typeof m.image === 'string' && m.image.startsWith('data:image/jpeg;base64,') && m.image.length < 60000))
     );
 }
 
