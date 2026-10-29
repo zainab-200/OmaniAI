@@ -205,6 +205,7 @@ const en = {
         webSearch: 'Search the web for this message',
         webSearchShort: 'Search',
         searching: 'Searching the web…',
+        readingLink: 'Reading the link…',
         sources: 'Sources',
         noSources: 'The web search found no results for this question.',
         you: 'You',

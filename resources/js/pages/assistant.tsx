@@ -58,6 +58,7 @@ interface AssistantProps {
     maxMessageChars: number;
     maxHistoryMessages: number;
     webSearchAvailable: boolean;
+    linkReadingAvailable: boolean;
 }
 
 type Reply = { ok: true; reply: string; truncated: boolean; sources: Source[]; remainingToday?: number } | { ok: false; message: string };
@@ -91,6 +92,7 @@ export default function Assistant({
     maxMessageChars,
     maxHistoryMessages,
     webSearchAvailable,
+    linkReadingAvailable,
 }: AssistantProps) {
     const { t, dir } = useLocale();
     const ta = t.assistant;
@@ -109,7 +111,8 @@ export default function Assistant({
     const [remaining, setRemaining] = useState(remainingToday);
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [webSearch, setWebSearch] = useState(false);
-    const [searching, setSearching] = useState(false);
+    // What the waiting line says: reading a linked page, searching the web, or just thinking.
+    const [activity, setActivity] = useState<'thinking' | 'searching' | 'reading'>('thinking');
 
     const [query, setQuery] = useState('');
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -192,7 +195,7 @@ export default function Assistant({
     };
 
     const request = async (text: string, history: ChatMessage[], forTask: Task, withSearch: boolean): Promise<Reply> => {
-        setSearching(withSearch);
+        setActivity(linkReadingAvailable && /https?:\/\//i.test(text) ? 'reading' : withSearch ? 'searching' : 'thinking');
 
         try {
             const response = await fetch(route('assistant.chat'), {
@@ -235,7 +238,8 @@ export default function Assistant({
         role: 'assistant',
         content: result.reply,
         truncated: result.truncated,
-        ...(withSearch ? { searched: true, sources: result.sources } : {}),
+        ...(withSearch ? { searched: true } : {}),
+        ...(withSearch || result.sources.length > 0 ? { sources: result.sources } : {}),
     });
 
     const send = async (raw: string = input) => {
@@ -733,7 +737,7 @@ export default function Assistant({
                                             <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-lg">
                                                 <LoaderCircle className="size-4 animate-spin" />
                                             </div>
-                                            {searching ? ta.searching : ta.sending}
+                                            {activity === 'reading' ? ta.readingLink : activity === 'searching' ? ta.searching : ta.sending}
                                         </div>
                                     )}
                                     <div ref={endRef} />

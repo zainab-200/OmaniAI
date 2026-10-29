@@ -26,6 +26,7 @@ class AssistantController extends Controller
             'maxMessageChars' => config('ai.max_message_chars'),
             'maxHistoryMessages' => config('ai.max_history_messages'),
             'webSearchAvailable' => $this->chat->webSearchAvailable(),
+            'linkReadingAvailable' => $this->chat->linkReadingAvailable(),
         ]);
     }
 
@@ -39,6 +40,7 @@ class AssistantController extends Controller
                 $request->validated('history', []),
                 channel: 'web',
                 webSearch: $request->boolean('web_search'),
+                readLinks: true,
             );
         } catch (DailyLimitReached $e) {
             return response()->json(['message' => $e->userMessage()], 429);

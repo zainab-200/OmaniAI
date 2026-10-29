@@ -197,6 +197,7 @@ const ar: Messages = {
         webSearch: 'ابحث في الويب لهذه الرسالة',
         webSearchShort: 'بحث',
         searching: 'جارٍ البحث في الويب…',
+        readingLink: 'جارٍ قراءة الرابط…',
         sources: 'المصادر',
         noSources: 'لم يجد البحث في الويب نتائج لهذا السؤال.',
         you: 'أنت',

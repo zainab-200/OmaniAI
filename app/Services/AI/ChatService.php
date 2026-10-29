@@ -4,14 +4,17 @@ namespace App\Services\AI;
 
 use App\Models\AiRequest;
 use App\Models\User;
+use App\Services\AI\Fetch\FetchedPage;
+use App\Services\AI\Fetch\KimiUrlFetch;
 use App\Services\AI\Search\KimiWebSearch;
 use App\Services\AI\Search\SearchResult;
+use App\Services\AI\Support\ExecutionTimeLimit;
 
 /**
  * One place that runs an assistant request, for both the website and the API:
- * daily limit → (optional web search) → build messages → call the provider → log usage.
+ * daily limit → (optional: read linked pages, web search) → build messages → call the provider → log usage.
  *
- * Usage logs never contain the request, the search query, the results or the reply text.
+ * Usage logs never contain the request, the links, the search query, the pages/results or the reply text.
  */
 class ChatService
 {
@@ -20,9 +23,17 @@ class ChatService
 
     private const QUERY_CONTEXT_CHARS = 500;
 
+    /**
+     * PHP time limit (seconds) while web content is gathered: query + search + links + answer
+     * can take longer than XAMPP's default 120 s. Restored afterwards (ExecutionTimeLimit).
+     */
+    private const WEB_TIME_LIMIT = 300;
+
     public function __construct(
         private readonly AiManager $ai,
         private readonly KimiWebSearch $search,
+        private readonly KimiUrlFetch $fetch,
+        private readonly ExecutionTimeLimit $timeLimit,
     ) {}
 
     public function dailyLimit(): int
@@ -46,9 +57,14 @@ class ChatService
         return $this->search->isAvailable();
     }
 
+    public function linkReadingAvailable(): bool
+    {
+        return $this->fetch->isAvailable();
+    }
+
     /**
      * @param  list<array{role: string, content: string}>  $history
-     * @return array{0: ChatResult, 1: int, 2: list<SearchResult>} The reply, the requests left today and the web sources used.
+     * @return array{0: ChatResult, 1: int, 2: list<FetchedPage|SearchResult>} The reply, the requests left today and the web sources used.
      *
      * @throws DailyLimitReached
      * @throws AiException
@@ -62,6 +78,7 @@ class ChatService
         string $channel,
         ?int $apiKeyId = null,
         bool $webSearch = false,
+        bool $readLinks = false,
     ): array {
         $remaining = $this->remainingToday($user);
 
@@ -85,20 +102,30 @@ class ChatService
         $extraPromptTokens = 0;
         $extraCompletionTokens = 0;
 
-        try {
-            $messages = [new ChatMessage('system', $task->systemPrompt(app()->getLocale(), $webSearch))];
+        $links = $readLinks && $this->fetch->isAvailable() ? $this->fetch->linksIn($message) : [];
+        $webContext = $webSearch || $links !== [];
+
+        $run = function () use ($provider, $task, $message, $history, $webSearch, $links, $webContext, &$sources, &$extraPromptTokens, &$extraCompletionTokens): ChatResult {
+            // Checked before anything is fetched, so a disabled search never costs a page read.
+            if ($webSearch && ! $this->search->isAvailable()) {
+                throw new AiException(AiException::NOT_CONFIGURED);
+            }
+
+            $messages = [new ChatMessage('system', $task->systemPrompt(app()->getLocale(), $webContext))];
+            [$pages, $unreadable] = $this->readLinks($links);
+            $results = null;
 
             if ($webSearch) {
-                if (! $this->search->isAvailable()) {
-                    throw new AiException(AiException::NOT_CONFIGURED);
-                }
-
                 $queryResult = $provider->chat($this->queryMessages($message, $history));
                 $extraPromptTokens = (int) $queryResult->promptTokens;
                 $extraCompletionTokens = (int) $queryResult->completionTokens;
 
-                $sources = $this->search->search($this->cleanQuery($queryResult->content, $message));
-                $messages[] = new ChatMessage('system', $this->sourcesPrompt($sources));
+                $results = $this->search->search($this->cleanQuery($queryResult->content, $message));
+            }
+
+            if ($webContext) {
+                $sources = [...$pages, ...($results ?? [])];
+                $messages[] = new ChatMessage('system', $this->contextPrompt($pages, $unreadable, $results));
             }
 
             foreach ($history as $item) {
@@ -106,7 +133,11 @@ class ChatService
             }
             $messages[] = new ChatMessage('user', $message);
 
-            $result = $provider->chat($messages);
+            return $provider->chat($messages);
+        };
+
+        try {
+            $result = $webContext ? $this->timeLimit->extendFor(self::WEB_TIME_LIMIT, $run) : $run();
         } catch (AiException $e) {
             // Not counted against the user when the server simply has no key yet.
             if ($e->reason !== AiException::NOT_CONFIGURED) {
@@ -166,26 +197,67 @@ class ChatService
     }
 
     /**
-     * Numbered results for the model. Snippets are untrusted web text: the system
-     * prompt tells the model to use them as data only.
+     * Reads each linked page. A link that is not public or cannot be read does not fail
+     * the request: the model is told, so it can say so to the user.
      *
-     * @param  list<SearchResult>  $sources
+     * @param  list<string>  $links
+     * @return array{0: list<FetchedPage>, 1: list<string>} Pages read, and links that could not be read.
      */
-    private function sourcesPrompt(array $sources): string
+    private function readLinks(#[\SensitiveParameter] array $links): array
+    {
+        $pages = [];
+        $unreadable = [];
+
+        foreach ($links as $link) {
+            if (! $this->fetch->isPublicUrl($link)) {
+                $unreadable[] = $link;
+
+                continue;
+            }
+
+            try {
+                $pages[] = $this->fetch->fetch($link);
+            } catch (AiException) {
+                $unreadable[] = $link; // reason already logged (status only) by KimiUrlFetch
+            }
+        }
+
+        return [$pages, $unreadable];
+    }
+
+    /**
+     * Numbered pages and results for the model. All of it is untrusted web text: the
+     * system prompt tells the model to use it as data only.
+     *
+     * @param  list<FetchedPage>  $pages
+     * @param  list<string>  $unreadable
+     * @param  list<SearchResult>|null  $results  null when no web search was asked for
+     */
+    private function contextPrompt(array $pages, array $unreadable, ?array $results): string
     {
         $today = now()->toDateString();
+        $lines = ["Web content retrieved {$today}. Cite it as [n]:"];
+        $number = 0;
 
-        if ($sources === []) {
-            return "Web search results (retrieved {$today}): the search returned no results. Tell the user you could not find "
+        foreach ($pages as $page) {
+            $number++;
+            $cut = $page->truncated ? "\n[The page was cut here because it is long.]" : '';
+            $lines[] = "[{$number}] Page the user linked: {$page->title}\nURL: {$page->url}\n{$page->content}{$cut}";
+        }
+
+        foreach ($unreadable as $link) {
+            $lines[] = "This linked page could NOT be opened: {$link}. Tell the user you could not read it.";
+        }
+
+        if ($results === []) {
+            $lines[] = 'Web search results: the search returned no results. Tell the user you could not find '
                 .'current information online, then answer from your own knowledge and say it may be out of date.';
         }
 
-        $lines = ["Web search results (retrieved {$today}). Cite them as [n]:"];
-
-        foreach ($sources as $index => $source) {
-            $number = $index + 1;
-            $date = $source->date !== '' ? " ({$source->date})" : '';
-            $lines[] = "[{$number}] {$source->title} — {$source->siteName}{$date}\nURL: {$source->url}\n{$source->snippet}";
+        foreach ($results ?? [] as $result) {
+            $number++;
+            $date = $result->date !== '' ? " ({$result->date})" : '';
+            $lines[] = "[{$number}] {$result->title} — {$result->siteName}{$date}\nURL: {$result->url}\n{$result->snippet}";
         }
 
         return implode("\n\n", $lines);

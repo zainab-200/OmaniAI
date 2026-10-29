@@ -29,6 +29,9 @@ class AiException extends RuntimeException
 
     public const SEARCH_UNAVAILABLE = 'search_unavailable';
 
+    /** Kimi's risk control refused to open a linked page. */
+    public const FETCH_BLOCKED = 'fetch_blocked';
+
     public function __construct(public readonly string $reason, string $logMessage = '')
     {
         parent::__construct($logMessage ?: $reason);

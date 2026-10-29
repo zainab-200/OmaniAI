@@ -45,6 +45,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Reading links (website assistant only)
+    |--------------------------------------------------------------------------
+    |
+    | http(s) links in a message are read with Kimi's URL Fetch (Kimi key above,
+    | billed per page read). Local/private addresses are refused. Long pages are
+    | cut to max_chars. Links and page text are never logged.
+    |
+    */
+
+    'url_fetch' => [
+        'enabled' => (bool) env('AI_URL_FETCH', true),
+        'max_links' => (int) env('AI_URL_FETCH_MAX_LINKS', 2),
+        'max_chars' => (int) env('AI_URL_FETCH_MAX_CHARS', 15000),
+        'timeout' => (int) env('AI_URL_FETCH_TIMEOUT', 30), // seconds
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Providers
     |--------------------------------------------------------------------------
     |
