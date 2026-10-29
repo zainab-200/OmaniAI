@@ -29,13 +29,11 @@ export function SidebarProfile() {
                         <SidebarMenuButton
                             size="lg"
                             tooltip={user.name}
-                            className="from-primary/15 to-primary/5 hover:from-primary/20 data-[state=open]:from-primary/20 h-auto gap-3 rounded-2xl bg-gradient-to-br p-2.5 group-data-[collapsible=icon]:bg-none"
+                            className="bg-sunset-soft h-auto gap-3 rounded-2xl p-2.5 group-data-[collapsible=icon]:bg-none hover:brightness-105"
                         >
                             <Avatar className="ring-primary/40 ring-offset-sidebar size-10 shrink-0 rounded-full ring-2 ring-offset-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:ring-offset-0">
                                 <AvatarImage src={user.avatar} alt={user.name} />
-                                <AvatarFallback className="from-primary bg-gradient-to-br to-[#5e5ce6] font-semibold text-white">
-                                    {getInitials(user.name)}
-                                </AvatarFallback>
+                                <AvatarFallback className="bg-sunset font-semibold text-white">{getInitials(user.name)}</AvatarFallback>
                             </Avatar>
                             <div className="grid min-w-0 flex-1 text-start leading-tight">
                                 <span dir="auto" className="truncate text-[15px] font-semibold">

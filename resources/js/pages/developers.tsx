@@ -67,7 +67,7 @@ const Code = ({ children }: { children: React.ReactNode }) => (
 /** A technical section that stays folded until the reader opens it. */
 function Details({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
     return (
-        <details className="group bg-card rounded-2xl border">
+        <details data-reveal="rise" className="group bg-card rounded-2xl border">
             <summary className="flex cursor-pointer list-none items-center gap-3 p-4 select-none [&::-webkit-details-marker]:hidden">
                 <div className="min-w-0 flex-1">
                     <p className="font-medium">{title}</p>
@@ -91,7 +91,7 @@ function Picture({ step, labels }: { step: number; labels: Record<string, string
                 <div className={cn(fake, 'w-full max-w-60 space-y-2 p-3')}>
                     <p className="text-xs font-medium">{labels.keysPage}</p>
                     <div className="bg-muted h-7 rounded-md" />
-                    <div className="bg-primary text-primary-foreground ring-primary/30 flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-medium ring-4">
+                    <div className="bg-sunset ring-primary/30 flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-medium text-white ring-4">
                         <Plus className="size-3.5" />
                         {labels.createKey}
                     </div>
@@ -106,7 +106,7 @@ function Picture({ step, labels }: { step: number; labels: Record<string, string
                 <div className={cn(fake, 'w-full max-w-60 space-y-2 p-3')}>
                     <div dir="ltr" className="bg-muted flex items-center justify-between gap-2 rounded-md px-2 py-1.5 font-mono text-xs">
                         <span className="truncate">omni_xxxxxxxx…</span>
-                        <span className="bg-primary text-primary-foreground ring-primary/30 flex size-6 items-center justify-center rounded-md ring-4">
+                        <span className="bg-sunset ring-primary/30 flex size-6 items-center justify-center rounded-md text-white ring-4">
                             <Copy className="size-3" />
                         </span>
                     </div>
@@ -133,7 +133,7 @@ function Picture({ step, labels }: { step: number; labels: Record<string, string
         return (
             <div className={frame} aria-hidden="true">
                 <div className="w-full max-w-60 space-y-2">
-                    <div className="bg-primary text-primary-foreground ms-auto w-fit rounded-2xl px-3 py-1.5 text-xs">{labels.question}</div>
+                    <div className="bg-sunset ms-auto w-fit rounded-2xl px-3 py-1.5 text-xs text-white">{labels.question}</div>
                     <div className={cn(fake, 'flex w-fit items-center gap-1.5 px-3 py-1.5 text-xs')}>
                         <AppLogoIcon className="text-primary size-3.5 fill-current" />
                         {labels.answer}
@@ -212,11 +212,11 @@ export default function Developers({ baseUrl, isLocal, aiConfigured, limits, usa
                 {/* 1. What is this? */}
                 <header className="space-y-6">
                     <div>
-                        <h1 className="text-3xl font-semibold">{td.title}</h1>
+                        <h1 className="anim-rise text-3xl font-semibold">{td.title}</h1>
                         <p className="text-muted-foreground mt-2 text-lg">{td.intro.lead}</p>
                     </div>
 
-                    <div className="bg-card space-y-5 rounded-3xl border p-5 sm:p-6">
+                    <div style={{ '--i': 1 } as React.CSSProperties} className="anim-rise bg-card space-y-5 rounded-3xl border p-5 sm:p-6">
                         <h2 className="text-lg font-semibold">{td.intro.title}</h2>
                         <p className="text-muted-foreground leading-relaxed">{td.intro.body}</p>
 
@@ -224,21 +224,21 @@ export default function Developers({ baseUrl, isLocal, aiConfigured, limits, usa
                         <div className="flex items-center justify-between gap-2 sm:gap-4" role="img" aria-label={td.intro.diagramLabel}>
                             <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
                                 <div className="bg-muted flex size-12 items-center justify-center rounded-2xl">
-                                    <Smartphone className="size-6" />
+                                    <Smartphone style={{ '--i': 0 } as React.CSSProperties} className="icon-float size-6" />
                                 </div>
                                 <span className="text-xs font-medium">{td.intro.diagram.app}</span>
                             </div>
                             <Arrow />
                             <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-                                <div className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-2xl shadow-sm">
-                                    <AppLogoIcon className="size-7 fill-current" />
+                                <div className="anim-glow bg-sunset flex size-12 items-center justify-center rounded-2xl text-white shadow-sm">
+                                    <AppLogoIcon style={{ '--i': 1 } as React.CSSProperties} className="icon-float size-7 fill-current" />
                                 </div>
                                 <span className="text-xs font-medium">OmaniAI</span>
                             </div>
                             <Arrow />
                             <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
                                 <div className="bg-muted flex size-12 items-center justify-center rounded-2xl">
-                                    <MessageSquareText className="size-6" />
+                                    <MessageSquareText style={{ '--i': 2 } as React.CSSProperties} className="icon-float size-6" />
                                 </div>
                                 <span className="text-xs font-medium">{td.intro.diagram.reply}</span>
                             </div>
@@ -284,9 +284,14 @@ export default function Developers({ baseUrl, isLocal, aiConfigured, limits, usa
 
                     <ol className="space-y-4">
                         {tg.steps.map((step, index) => (
-                            <li key={step.title} className="bg-card grid gap-4 rounded-3xl border p-5 sm:grid-cols-[1fr_15rem] sm:items-center">
+                            <li
+                                key={step.title}
+                                data-reveal="train"
+                                style={{ '--i': index } as React.CSSProperties}
+                                className="card-lift bg-card grid gap-4 rounded-3xl border p-5 sm:grid-cols-[1fr_15rem] sm:items-center"
+                            >
                                 <div className="flex gap-4">
-                                    <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+                                    <span className="bg-sunset flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white">
                                         {index + 1}
                                     </span>
                                     <div className="min-w-0 space-y-2">

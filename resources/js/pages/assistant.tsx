@@ -10,7 +10,9 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import WaterRipple from '@/components/water-ripple';
 import { format, useLocale } from '@/hooks/use-locale';
+import { useTypewriter } from '@/hooks/use-typewriter';
 import AppLayout from '@/layouts/app-layout';
 import { type ChatMessage, type Conversation, type Source, type Task, isSource, newId, titleFrom } from '@/lib/chat-storage';
 import { activeChatId, setActiveChat, setBusy, updateConversations, useChats } from '@/lib/chat-store';
@@ -58,6 +60,12 @@ function xsrfToken(): string {
     return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
 }
 
+/** A reply's text; the newest reply appears as if typed (hooks/use-typewriter). */
+function ReplyText({ content, animate }: { content: string; animate: boolean }) {
+    const { shown } = useTypewriter(content, animate);
+    return <ChatMarkdown content={shown} />;
+}
+
 export default function Assistant({
     configured,
     dailyLimit,
@@ -90,6 +98,7 @@ export default function Assistant({
     const [error, setError] = useState<string | null>(null);
     const [remaining, setRemaining] = useState(remainingToday);
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [freshId, setFreshId] = useState<string | null>(null);
     const [webSearch, setWebSearch] = useState(false);
     // What the waiting line says: reading a linked page, searching the web, or just thinking.
     const [activity, setActivity] = useState<'thinking' | 'searching' | 'reading'>('thinking');
@@ -238,7 +247,9 @@ export default function Assistant({
         const result = await request(text, history, task, withSearch, image?.dataUrl);
 
         if (result.ok) {
-            updateMessages(id, (m) => [...m, answer(result, withSearch)]);
+            const reply = answer(result, withSearch);
+            setFreshId(reply.id); // only the newest reply types itself out
+            updateMessages(id, (m) => [...m, reply]);
             if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday);
         } else {
             setError(result.message);
@@ -272,7 +283,9 @@ export default function Assistant({
         const result = await request(question.content, messages.slice(0, -2), active.task, withSearch, image);
 
         if (result.ok) {
-            updateMessages(id, (m) => [...m, answer(result, withSearch)]);
+            const reply = answer(result, withSearch);
+            setFreshId(reply.id); // only the newest reply types itself out
+            updateMessages(id, (m) => [...m, reply]);
             if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday);
         } else {
             setError(result.message);
@@ -499,29 +512,37 @@ export default function Assistant({
                     {isEmpty ? (
                         <div className="flex flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-4 py-8">
                             <div className="text-center">
-                                <div className="bg-primary text-primary-foreground mx-auto mb-4 flex size-12 items-center justify-center rounded-[0.9rem] shadow-sm">
-                                    <AppLogoIcon className="size-7 fill-current" />
+                                <div className="anim-glow bg-sunset mx-auto mb-4 flex size-12 items-center justify-center rounded-[0.9rem] text-white shadow-sm">
+                                    <AppLogoIcon className="icon-float size-7 fill-current" />
                                 </div>
-                                <p className="from-primary bg-gradient-to-l to-[#af52de] bg-clip-text text-2xl font-semibold text-transparent sm:text-3xl ltr:bg-gradient-to-r">
+                                <p style={{ '--i': 0 } as React.CSSProperties} className="anim-rise text-sunset text-2xl font-semibold sm:text-3xl">
                                     {format(ta.hello, { name: firstName })}
                                 </p>
-                                <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">{ta.greeting}</h1>
-                                <p className="text-muted-foreground mt-2 text-sm">{mode.empty}</p>
+                                <h1 style={{ '--i': 1 } as React.CSSProperties} className="anim-rise mt-1 text-2xl font-semibold sm:text-3xl">
+                                    {ta.greeting}
+                                </h1>
+                                <p style={{ '--i': 2 } as React.CSSProperties} className="anim-rise text-muted-foreground mt-2 text-sm">
+                                    {mode.empty}
+                                </p>
                             </div>
 
-                            <div className="w-full max-w-3xl">{composer}</div>
+                            <div style={{ '--i': 3 } as React.CSSProperties} className="anim-rise w-full max-w-3xl">
+                                {composer}
+                            </div>
 
                             <div className="flex max-w-3xl flex-wrap justify-center gap-2">
-                                {ta.suggestions[task].map((suggestion) => (
+                                {ta.suggestions[task].map((suggestion, n) => (
                                     <button
-                                        key={suggestion}
+                                        key={task + suggestion}
                                         type="button"
+                                        data-reveal="train"
+                                        style={{ '--i': n + 3 } as React.CSSProperties}
                                         onClick={() => {
                                             setInput(suggestion);
                                             textareaRef.current?.focus();
                                         }}
                                         disabled={!configured}
-                                        className="bg-card hover:bg-accent rounded-full border px-4 py-2 text-sm transition-colors disabled:opacity-50"
+                                        className="card-lift bg-card hover:bg-accent rounded-full border px-4 py-2 text-sm transition-colors disabled:opacity-50"
                                     >
                                         {suggestion}
                                     </button>
@@ -536,7 +557,7 @@ export default function Assistant({
                                 <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
                                     {messages.map((message, index) =>
                                         message.role === 'user' ? (
-                                            <div key={message.id} className="flex justify-end">
+                                            <div key={message.id} className="anim-rise flex justify-end">
                                                 <div
                                                     dir="auto"
                                                     className="bg-secondary max-w-[85%] rounded-3xl px-4 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap"
@@ -553,13 +574,13 @@ export default function Assistant({
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div key={message.id} className="flex gap-3">
-                                                <div className="bg-primary text-primary-foreground mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg">
+                                            <div key={message.id} className="anim-rise flex gap-3">
+                                                <div className="bg-sunset mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg text-white">
                                                     <AppLogoIcon className="size-4 fill-current" />
                                                     <span className="sr-only">{ta.ai}</span>
                                                 </div>
                                                 <div className="min-w-0 flex-1 text-[15px]">
-                                                    <ChatMarkdown content={message.content} />
+                                                    <ReplyText content={message.content} animate={message.id === freshId} />
                                                     {message.sources && message.sources.length > 0 && (
                                                         <div className="mt-3">
                                                             <p className="text-muted-foreground mb-1.5 text-xs font-medium">{ta.sources}</p>
@@ -622,9 +643,7 @@ export default function Assistant({
 
                                     {sending && (
                                         <div className="text-muted-foreground flex items-center gap-3 text-sm">
-                                            <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-lg">
-                                                <LoaderCircle className="size-4 animate-spin" />
-                                            </div>
+                                            <WaterRipple size={36} />
                                             {activity === 'reading' ? ta.readingLink : activity === 'searching' ? ta.searching : ta.sending}
                                         </div>
                                     )}

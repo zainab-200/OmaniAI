@@ -285,7 +285,7 @@ const SidebarInset = React.forwardRef<HTMLDivElement, React.ComponentProps<'main
         <main
             ref={ref}
             className={cn(
-                'relative flex min-h-svh min-w-0 flex-1 flex-col bg-background',
+                'aurora relative flex min-h-svh min-w-0 flex-1 flex-col',
                 'peer-data-[variant=inset]:min-h-[calc(100svh-(--spacing(4)))] md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:shadow-[0_1px_3px_rgb(0_0_0/0.06)] md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-sidebar-border',
                 className,
             )}

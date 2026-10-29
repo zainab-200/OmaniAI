@@ -88,101 +88,256 @@
 }
 
 /*
-  Apple-style palette (human-interface colours):
-  label #1d1d1f, secondary label #6e6e73, grouped background #f5f5f7, system blue #0071e3 / #0a84ff.
+  "Muscat sunset" palette: three colours blended — coral #f97316, pink #ec4899, violet #8b5cf6.
+  --brand-1/2/3 are the soft tones (glows, gradient text); --brand-strong-* are deeper stops
+  used behind white text (buttons, tiles) so the text stays readable.
   "gold" and "sand" keep OmaniAI's own accent and the alternating section background.
 */
 :root {
-    --background: #ffffff;
-    --foreground: #1d1d1f;
+    --background: #fffbfa;
+    --foreground: #1c1220;
     --card: #ffffff;
-    --card-foreground: #1d1d1f;
+    --card-foreground: #1c1220;
     --popover: rgb(255 255 255 / 0.92);
-    --popover-foreground: #1d1d1f;
-    --primary: #0071e3;
+    --popover-foreground: #1c1220;
+    --primary: #db2777;
     --primary-foreground: #ffffff;
-    --secondary: #f5f5f7;
-    --secondary-foreground: #1d1d1f;
-    --muted: #f5f5f7;
-    --muted-foreground: #6e6e73;
-    --accent: #f0f0f2;
-    --accent-foreground: #1d1d1f;
-    --destructive: #e30000;
+    --secondary: #f8f1f4;
+    --secondary-foreground: #1c1220;
+    --muted: #f7f0f3;
+    --muted-foreground: #6f6170;
+    --accent: #fcebf3;
+    --accent-foreground: #1c1220;
+    --destructive: #dc2626;
     --destructive-foreground: #ffffff;
-    --border: #e5e5ea;
-    --input: #d2d2d7;
-    --ring: #0071e3;
-    --chart-1: #0071e3;
-    --chart-2: #34c759;
-    --chart-3: #ff9f0a;
-    --chart-4: #af52de;
-    --chart-5: #ff375f;
+    --border: #f0e4ea;
+    --input: #e6d6de;
+    --ring: #ec4899;
+    --chart-1: #f97316;
+    --chart-2: #ec4899;
+    --chart-3: #8b5cf6;
+    --chart-4: #14b8a6;
+    --chart-5: #eab308;
     --radius: 0.875rem;
-    --brand: #0071e3;
+    --brand-1: #f97316;
+    --brand-2: #ec4899;
+    --brand-3: #8b5cf6;
+    --brand-strong-1: #ea580c;
+    --brand-strong-2: #db2777;
+    --brand-strong-3: #7c3aed;
+    --brand: #db2777;
     --brand-foreground: #ffffff;
-    --sand: #f5f5f7;
-    --gold: #b25000;
-    --sidebar-background: #f5f5f7;
-    --sidebar-foreground: #1d1d1f;
-    --sidebar-primary: #0071e3;
+    --sand: #fdf4f6;
+    --gold: #c2410c;
+    --sidebar-background: #fdf6f8;
+    --sidebar-foreground: #1c1220;
+    --sidebar-primary: #db2777;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e8e8ed;
-    --sidebar-accent-foreground: #1d1d1f;
-    --sidebar-border: #e5e5ea;
-    --sidebar-ring: #0071e3;
+    --sidebar-accent: #f9e6ee;
+    --sidebar-accent-foreground: #1c1220;
+    --sidebar-border: #f0e1e8;
+    --sidebar-ring: #ec4899;
 }
 
 .dark {
-    --background: #000000;
-    --foreground: #f5f5f7;
-    --card: #1c1c1e;
-    --card-foreground: #f5f5f7;
-    --popover: rgb(44 44 46 / 0.92);
-    --popover-foreground: #f5f5f7;
-    --primary: #0a84ff;
-    --primary-foreground: #ffffff;
-    --secondary: #2c2c2e;
-    --secondary-foreground: #f5f5f7;
-    --muted: #1c1c1e;
-    --muted-foreground: #98989d;
-    --accent: #2c2c2e;
-    --accent-foreground: #f5f5f7;
-    --destructive: #ff453a;
-    --destructive-foreground: #ffffff;
-    --border: #38383a;
-    --input: #48484a;
-    --ring: #0a84ff;
-    --chart-1: #0a84ff;
-    --chart-2: #30d158;
-    --chart-3: #ff9f0a;
-    --chart-4: #bf5af2;
-    --chart-5: #ff375f;
-    --brand: #0a84ff;
-    --brand-foreground: #ffffff;
-    --sand: #111113;
-    --gold: #ffb340;
-    --sidebar-background: #111113;
-    --sidebar-foreground: #f5f5f7;
-    --sidebar-primary: #0a84ff;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #2c2c2e;
-    --sidebar-accent-foreground: #f5f5f7;
-    --sidebar-border: #2c2c2e;
-    --sidebar-ring: #0a84ff;
+    --background: #0c0710;
+    --foreground: #f6eef5;
+    --card: #170f1d;
+    --card-foreground: #f6eef5;
+    --popover: rgb(28 19 35 / 0.92);
+    --popover-foreground: #f6eef5;
+    --primary: #f472b6;
+    --primary-foreground: #1c0a14;
+    --secondary: #231829;
+    --secondary-foreground: #f6eef5;
+    --muted: #1d1423;
+    --muted-foreground: #b3a3b5;
+    --accent: #2a1d31;
+    --accent-foreground: #f6eef5;
+    --destructive: #f87171;
+    --destructive-foreground: #1c0a14;
+    --border: #2e2236;
+    --input: #3d2e46;
+    --ring: #f472b6;
+    --chart-1: #fb923c;
+    --chart-2: #f472b6;
+    --chart-3: #a78bfa;
+    --chart-4: #2dd4bf;
+    --chart-5: #facc15;
+    --brand-1: #fb923c;
+    --brand-2: #f472b6;
+    --brand-3: #a78bfa;
+    --brand: #f472b6;
+    --brand-foreground: #1c0a14;
+    --sand: #120b16;
+    --gold: #fdba74;
+    --sidebar-background: #0f0913;
+    --sidebar-foreground: #f6eef5;
+    --sidebar-primary: #f472b6;
+    --sidebar-primary-foreground: #1c0a14;
+    --sidebar-accent: #231829;
+    --sidebar-accent-foreground: #f6eef5;
+    --sidebar-border: #241a2b;
+    --sidebar-ring: #f472b6;
+}
+
+/* The three colours as one gradient, behind white text (buttons, tiles, avatars). */
+@utility bg-sunset {
+    background-image: linear-gradient(120deg, var(--brand-strong-1), var(--brand-strong-2) 35%, var(--brand-strong-3) 65%, var(--brand-strong-1));
+    background-size: 200% 100%;
+    background-position: 0% 50%;
+    transition: background-position 0.7s ease;
+
+    /* The colours slide across on hover, so buttons feel alive. */
+    &:hover {
+        background-position: 100% 50%;
+    }
+}
+
+/* Gradient text for greetings and highlights. */
+@utility text-sunset {
+    background-image: linear-gradient(120deg, var(--brand-1), var(--brand-2) 50%, var(--brand-3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* A soft "sunset" glow behind page content: three blurred colour pools on the background. */
+@utility aurora {
+    background-color: var(--background);
+    background-image:
+        radial-gradient(42rem 28rem at 100% 0%, color-mix(in oklab, var(--brand-1) 12%, transparent), transparent 70%),
+        radial-gradient(38rem 26rem at 0% 10%, color-mix(in oklab, var(--brand-3) 12%, transparent), transparent 70%),
+        radial-gradient(46rem 30rem at 50% 110%, color-mix(in oklab, var(--brand-2) 10%, transparent), transparent 70%);
+    background-attachment: fixed;
 }
 
 /* Soft glow behind the landing hero (cheaper to render than blurred shapes). */
 .hero-glow {
     background:
-        radial-gradient(48rem 26rem at 50% -6rem, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
-        radial-gradient(22rem 22rem at 92% 55%, color-mix(in oklab, var(--chart-4) 10%, transparent), transparent 70%);
+        radial-gradient(48rem 26rem at 50% -6rem, color-mix(in oklab, var(--brand-2) 18%, transparent), transparent 70%),
+        radial-gradient(26rem 22rem at 92% 55%, color-mix(in oklab, var(--brand-3) 14%, transparent), transparent 70%),
+        radial-gradient(24rem 20rem at 6% 40%, color-mix(in oklab, var(--brand-1) 12%, transparent), transparent 70%);
 }
 
-/* Frosted-glass surface (Apple "material"): translucent background + blur. */
+/* Frosted-glass surface: translucent background + blur. */
 .glass {
     background-color: color-mix(in oklab, var(--background) 72%, transparent);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
+}
+
+/*
+  Waiting animation: a drop falls into water and rings spread out (components/water-ripple.tsx).
+  One 2 s cycle: the drop falls (0–30 %), then three rings grow and fade one after another.
+*/
+.water-ripple {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.water-ripple__drop {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 18%;
+    height: 24%;
+    margin: -12% 0 0 -9%;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background-image: linear-gradient(180deg, var(--brand-1), var(--brand-2));
+    animation: water-drop 2s cubic-bezier(0.55, 0, 0.75, 0.3) infinite;
+}
+
+.water-ripple__ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: linear-gradient(120deg, var(--brand-1), var(--brand-2), var(--brand-3)) border-box;
+    -webkit-mask:
+        linear-gradient(#000 0 0) padding-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+        linear-gradient(#000 0 0) padding-box exclude,
+        linear-gradient(#000 0 0);
+    transform: scale(0) scaleY(0.55);
+    opacity: 0;
+    animation: water-ring 2s ease-out infinite;
+}
+
+.water-ripple__ring:nth-child(3) {
+    animation-delay: 0.25s;
+}
+
+.water-ripple__ring:nth-child(4) {
+    animation-delay: 0.5s;
+}
+
+@keyframes water-drop {
+    0% {
+        transform: translateY(-160%) scale(0.9);
+        opacity: 0;
+    }
+    8% {
+        opacity: 1;
+    }
+    28% {
+        transform: translateY(0) scale(1, 1.1);
+        opacity: 1;
+    }
+    32%,
+    100% {
+        transform: translateY(0) scale(1.6, 0.2);
+        opacity: 0;
+    }
+}
+
+@keyframes water-ring {
+    0%,
+    28% {
+        transform: scale(0.1) scaleY(0.55);
+        opacity: 0;
+    }
+    32% {
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1) scaleY(0.55);
+        opacity: 0;
+    }
+}
+
+/* Reduce motion: no falling drop and no growing rings, only a slow glow (fading is not movement). */
+@keyframes water-glow {
+    0%,
+    100% {
+        opacity: 0.25;
+    }
+    50% {
+        opacity: 0.9;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .water-ripple__drop {
+        animation: none;
+        opacity: 0;
+    }
+    .water-ripple__ring {
+        animation-name: water-glow;
+        animation-timing-function: ease-in-out;
+    }
+    .water-ripple__ring:nth-child(2) {
+        transform: scale(0.4) scaleY(0.55);
+    }
+    .water-ripple__ring:nth-child(3) {
+        transform: scale(0.7) scaleY(0.55);
+    }
+    .water-ripple__ring:nth-child(4) {
+        transform: scale(1) scaleY(0.55);
+    }
 }
 
 /* Assistant replies rendered from Markdown (components/chat-markdown.tsx). */
@@ -324,7 +479,145 @@
         ::before,
         ::after {
             animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
             transition-duration: 0.01ms !important;
         }
+
+        /* The loading glow stays: it only fades, nothing moves. */
+        .water-ripple__ring {
+            animation-duration: 2.4s !important;
+            animation-iteration-count: infinite !important;
+        }
     }
+}
+
+/* A faint wash of the three colours, for highlighted cards (e.g. the profile card). */
+@utility bg-sunset-soft {
+    background-image: linear-gradient(
+        120deg,
+        color-mix(in oklab, var(--brand-1) 14%, transparent),
+        color-mix(in oklab, var(--brand-2) 12%, transparent) 50%,
+        color-mix(in oklab, var(--brand-3) 14%, transparent)
+    );
+}
+
+/*
+  ---------------------------------------------------------------------------
+  Motion (all of it is switched off by "reduce motion" through the base rule)
+  ---------------------------------------------------------------------------
+  .anim-rise     text and blocks fade in while rising a little (on page load).
+  [data-reveal]  appears when scrolled into view (lib/reveal.ts adds .is-visible):
+                 "rise", or "train" = boxes arrive one after another from the side
+                 and stop with a small brake, like train cars. Use --i for the order.
+  .icon-float    icons bob gently; .icon-pop for icons that react on hover.
+*/
+.anim-rise {
+    animation: rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+[data-reveal]:not(.is-visible) {
+    opacity: 0;
+}
+
+[data-reveal='rise'].is-visible {
+    animation: rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+[data-reveal='train'] {
+    --train-from: -120px;
+    --train-tilt: 4deg;
+}
+
+[dir='rtl'] [data-reveal='train'] {
+    --train-from: 120px;
+    --train-tilt: -4deg;
+}
+
+[data-reveal='train'].is-visible {
+    animation: train-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+        filter: blur(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+}
+
+/* Arrives from the side, overshoots slightly (the brake), then settles. */
+@keyframes train-in {
+    0% {
+        opacity: 0;
+        transform: translateX(var(--train-from)) skewX(var(--train-tilt));
+    }
+    60% {
+        opacity: 1;
+        transform: translateX(calc(var(--train-from) / -12)) skewX(0deg);
+    }
+    80% {
+        transform: translateX(calc(var(--train-from) / 40));
+    }
+    100% {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.icon-float {
+    animation: icon-float 3.2s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.6s);
+}
+
+@keyframes icon-float {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+    50% {
+        transform: translateY(-5px) rotate(-4deg);
+    }
+}
+
+.icon-pop svg {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.icon-pop:hover svg {
+    transform: scale(1.18) rotate(-8deg);
+}
+
+/* The logo tile breathes: a soft coloured glow comes and goes. */
+.anim-glow {
+    animation: soft-glow 3.6s ease-in-out infinite;
+}
+
+@keyframes soft-glow {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand-2) 0%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 22px 2px color-mix(in oklab, var(--brand-2) 45%, transparent);
+    }
+}
+
+/* Cards lift a little under the pointer. */
+.card-lift {
+    transition:
+        transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+        box-shadow 0.35s ease;
+}
+
+.card-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 34px -12px color-mix(in oklab, var(--brand-2) 35%, transparent);
 }

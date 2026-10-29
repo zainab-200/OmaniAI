@@ -18,7 +18,7 @@ const curlExample = `curl -X POST "http://127.0.0.1:8000/api/v1/ai/chat" \\
 
 function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
     return (
-        <div className="mx-auto mb-12 max-w-2xl text-center">
+        <div data-reveal="rise" className="mx-auto mb-12 max-w-2xl text-center">
             <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">{title}</h2>
             {subtitle && <p className="text-muted-foreground mt-4 text-lg">{subtitle}</p>}
         </div>
@@ -43,20 +43,32 @@ export default function Welcome() {
                         </div>
 
                         <div className="mx-auto max-w-4xl px-4 pt-20 pb-24 text-center sm:px-6 sm:pt-28 sm:pb-32">
-                            <span className="glass text-muted-foreground inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm">
-                                <span className="bg-gold size-2 rounded-full" />
+                            <span
+                                style={{ '--i': 0 } as React.CSSProperties}
+                                className="anim-rise glass text-muted-foreground inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm"
+                            >
+                                <span className="bg-gold size-2 animate-pulse rounded-full" />
                                 {t.hero.badge}
                             </span>
 
-                            <h1 className="mt-8 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-7xl sm:leading-[1.08]">
-                                {t.hero.titleStart} <span className="text-primary">{t.hero.titleHighlight}</span>
+                            <h1
+                                style={{ '--i': 1 } as React.CSSProperties}
+                                className="anim-rise mt-8 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-7xl sm:leading-[1.08]"
+                            >
+                                {t.hero.titleStart} <span className="text-sunset">{t.hero.titleHighlight}</span>
                             </h1>
 
-                            <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty sm:text-xl">
+                            <p
+                                style={{ '--i': 2 } as React.CSSProperties}
+                                className="anim-rise text-muted-foreground mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty sm:text-xl"
+                            >
                                 {t.hero.subtitle}
                             </p>
 
-                            <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                            <div
+                                style={{ '--i': 3 } as React.CSSProperties}
+                                className="anim-rise mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
+                            >
                                 <Button asChild size="lg" className="w-full sm:w-auto">
                                     <Link href={route('register')}>{t.hero.ctaPrimary}</Link>
                                 </Button>
@@ -68,7 +80,9 @@ export default function Welcome() {
                                 </Button>
                             </div>
 
-                            <p className="text-muted-foreground mt-6 text-sm">{t.hero.note}</p>
+                            <p style={{ '--i': 4 } as React.CSSProperties} className="anim-rise text-muted-foreground mt-6 text-sm">
+                                {t.hero.note}
+                            </p>
                         </div>
                     </section>
 
@@ -78,7 +92,7 @@ export default function Welcome() {
                             <SectionHeading title={t.services.title} subtitle={t.services.subtitle} />
 
                             <div className="grid gap-6 lg:grid-cols-3">
-                                {serviceGroupKeys.map((groupKey) => {
+                                {serviceGroupKeys.map((groupKey, groupIndex) => {
                                     const group = serviceGroups[groupKey];
                                     const text = t.services.groups[groupKey];
                                     const GroupIcon = group.icon;
@@ -86,11 +100,13 @@ export default function Welcome() {
                                     return (
                                         <div
                                             key={groupKey}
-                                            className="bg-card flex flex-col rounded-3xl p-7 shadow-[0_2px_12px_rgb(0_0_0/0.06)] transition-transform duration-300 hover:-translate-y-0.5"
+                                            data-reveal="train"
+                                            style={{ '--i': groupIndex } as React.CSSProperties}
+                                            className="card-lift bg-card flex flex-col rounded-3xl p-7 shadow-[0_2px_12px_rgb(0_0_0/0.06)]"
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-xl">
-                                                    <GroupIcon className="size-5" />
+                                                <div className="bg-sunset flex size-10 items-center justify-center rounded-xl text-white">
+                                                    <GroupIcon style={{ '--i': groupIndex } as React.CSSProperties} className="icon-float size-5" />
                                                 </div>
                                                 <h3 className="text-xl font-semibold">{text.title}</h3>
                                             </div>
@@ -129,9 +145,14 @@ export default function Welcome() {
                                 {t.how.steps.map((step, index) => {
                                     const StepIcon = stepIcons[index];
                                     return (
-                                        <li key={step.title} className="bg-sand relative rounded-3xl p-7">
+                                        <li
+                                            key={step.title}
+                                            data-reveal="train"
+                                            style={{ '--i': index } as React.CSSProperties}
+                                            className="card-lift bg-sand relative rounded-3xl p-7"
+                                        >
                                             <span className="text-primary/15 absolute end-6 top-4 text-5xl font-bold">{index + 1}</span>
-                                            <StepIcon className="text-primary size-8" />
+                                            <StepIcon style={{ '--i': index } as React.CSSProperties} className="icon-float text-primary size-8" />
                                             <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
                                             <p className="text-muted-foreground mt-2 text-sm">{step.description}</p>
                                         </li>
@@ -149,9 +170,14 @@ export default function Welcome() {
                                 {t.security.items.map((item, index) => {
                                     const Icon = securityIcons[index];
                                     return (
-                                        <div key={item.title} className="bg-card rounded-3xl p-7 shadow-[0_2px_12px_rgb(0_0_0/0.06)]">
+                                        <div
+                                            key={item.title}
+                                            data-reveal="train"
+                                            style={{ '--i': index } as React.CSSProperties}
+                                            className="card-lift bg-card rounded-3xl p-7 shadow-[0_2px_12px_rgb(0_0_0/0.06)]"
+                                        >
                                             <div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
-                                                <Icon className="size-5" />
+                                                <Icon style={{ '--i': index } as React.CSSProperties} className="icon-float size-5" />
                                             </div>
                                             <h3 className="mt-4 text-lg font-semibold">{item.title}</h3>
                                             <p className="text-muted-foreground mt-2 text-sm">{item.description}</p>
@@ -164,7 +190,7 @@ export default function Welcome() {
 
                     {/* Developers */}
                     <section id="developers" className="scroll-mt-16 py-20 sm:py-28">
-                        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
+                        <div data-reveal="rise" className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
                             <div>
                                 <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">{t.developers.title}</h2>
                                 <p className="text-muted-foreground mt-4 text-lg">{t.developers.subtitle}</p>
@@ -193,8 +219,11 @@ export default function Welcome() {
 
                     {/* Call to action */}
                     <section className="px-4 pb-20 sm:px-6 sm:pb-28">
-                        <div className="bg-primary text-primary-foreground relative mx-auto max-w-6xl overflow-hidden rounded-3xl px-6 py-14 text-center sm:px-12">
-                            <AppLogoIcon aria-hidden="true" className="absolute -end-10 -top-10 size-56 fill-current opacity-10" />
+                        <div
+                            data-reveal="rise"
+                            className="bg-sunset relative mx-auto max-w-6xl overflow-hidden rounded-3xl px-6 py-14 text-center text-white sm:px-12"
+                        >
+                            <AppLogoIcon aria-hidden="true" className="icon-float absolute -end-10 -top-10 size-56 fill-current opacity-10" />
                             <h2 className="relative text-3xl font-semibold tracking-tight sm:text-5xl">{t.cta.title}</h2>
                             <p className="relative mx-auto mt-4 max-w-xl opacity-90">{t.cta.subtitle}</p>
                             <Button asChild size="lg" variant="secondary" className="relative mt-8">

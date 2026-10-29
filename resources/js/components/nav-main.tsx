@@ -13,6 +13,7 @@ export function NavMain({ label, items = [], sub = {} }: { label: string; items:
                 {items.map((item) => (
                     <SidebarMenuItem key={item.url}>
                         <SidebarMenuButton
+                            className="icon-pop"
                             asChild
                             isActive={[item.url, ...(item.alsoActiveOn ?? [])].includes(page.url.split('?')[0])}
                             tooltip={item.title}

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
 import { syncDocumentLocale } from './hooks/use-locale';
+import { startReveal } from './lib/reveal';
 
 declare global {
     const route: typeof routeFn;
@@ -22,7 +23,7 @@ createInertiaApp({
         root.render(<App {...props} />);
     },
     progress: {
-        color: '#0f766e',
+        color: '#ec4899',
     },
 });
 
@@ -33,3 +34,6 @@ router.on('navigate', (event) => syncDocumentLocale(event.detail.page.props.loca
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+// Boxes marked data-reveal animate in when they scroll into view.
+startReveal();

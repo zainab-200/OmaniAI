@@ -3,7 +3,7 @@ import AppLogoIcon from './app-logo-icon';
 export default function AppLogo() {
     return (
         <>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-[0.6rem] shadow-sm">
+            <div className="anim-glow bg-sunset flex aspect-square size-8 items-center justify-center rounded-[0.6rem] text-white shadow-sm">
                 <AppLogoIcon className="size-5 fill-current" />
             </div>
             <div className="ms-1 grid flex-1 text-start text-sm">
