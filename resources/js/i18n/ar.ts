@@ -236,6 +236,8 @@ const ar: Messages = {
         pageTitle: 'المطوّرون',
         title: 'دليل المطوّر',
         description: 'كل ما تحتاجه لاستدعاء OmaniAI من خادمك أو تطبيقك.',
+        onThisPage: 'في هذه الصفحة',
+        localNote: 'محلي فقط حالياً: الواجهة تعمل على هذا الجهاز، ولا يمكن الوصول إليها من الإنترنت حتى يتم نشر OmaniAI على خادم.',
         localBanner: {
             title: 'محلي فقط (localhost)',
             body: 'الواجهة تعمل حالياً على هذا الجهاز فقط على العنوان :url. لا يمكن الوصول إليها من الإنترنت أو من أجهزة أخرى حتى يتم نشر OmaniAI على خادم.',
@@ -267,6 +269,14 @@ const ar: Messages = {
             chat: { title: 'المساعد النصي', description: 'اطرح الأسئلة، أو لخّص النصوص، أو اكتب المحتوى.' },
             usage: { title: 'الاستخدام', description: 'استخدام اليوم والحدود لحساب صاحب المفتاح.' },
             fieldsTitle: 'حقول الطلب',
+            responseFields: [
+                { field: 'data.reply', type: 'string', description: 'نص رد الذكاء الاصطناعي.' },
+                { field: 'data.truncated', type: 'boolean', description: 'تكون true إذا اختُصر الرد لأنه وصل إلى الحد الأقصى للطول.' },
+                { field: 'data.model', type: 'string', description: 'نموذج الذكاء الاصطناعي الذي أجاب.' },
+                { field: 'usage.prompt_tokens', type: 'integer', description: 'التوكنز التي استهلكها طلبك.' },
+                { field: 'usage.completion_tokens', type: 'integer', description: 'التوكنز التي استهلكها الرد.' },
+                { field: 'usage.remaining_today', type: 'integer', description: 'عدد الطلبات المتبقية لحسابك اليوم.' },
+            ],
             columns: { field: 'الحقل', type: 'النوع', required: 'مطلوب', description: 'الوصف' },
             yes: 'نعم',
             no: 'لا',
@@ -280,6 +290,8 @@ const ar: Messages = {
         },
         errors: {
             title: 'الأخطاء',
+            example:
+                '{\n  "error": {\n    "code": "validation_failed",\n    "message": "The message field is required.",\n    "details": { "message": ["The message field is required."] }\n  }\n}',
             description: 'كل خطأ له نفس الشكل: { "error": { "code", "message", "details"? } }.',
             columns: { status: 'HTTP', code: 'الكود', meaning: 'المعنى', action: 'ماذا تفعل' },
             rows: [
@@ -313,6 +325,15 @@ const ar: Messages = {
         },
         limits: {
             title: 'الحدود',
+            note: 'الرد الأطول من الحد يُختصر ويرجع مع "truncated": true. والحد اليومي يجمع طلبات الموقع والـ API لكل مفاتيحك معاً.',
+            labels: {
+                perMinute: 'طلب في الدقيقة لكل مفتاح',
+                daily: 'طلب في اليوم لكل حساب',
+                message: 'حرف في الرسالة الواحدة',
+                history: 'رسالة سابقة في المحادثة',
+                reply: 'توكن كحد أقصى للرد',
+                keys: 'مفاتيح API لكل حساب',
+            },
             perMinute: ':count طلباً في الدقيقة لكل مفتاح',
             daily: ':count طلب في اليوم لكل حساب (الموقع + الـ API، وكل المفاتيح معاً)',
             message: 'الرسالة: حتى :count حرف',

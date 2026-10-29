@@ -244,6 +244,8 @@ const en = {
         pageTitle: 'Developers',
         title: 'Developer guide',
         description: 'Everything you need to call OmaniAI from your own server or application.',
+        onThisPage: 'On this page',
+        localNote: 'Local only for now: the API works on this computer and cannot be reached from the internet until OmaniAI is deployed.',
         localBanner: {
             title: 'Local only (localhost)',
             body: 'The API currently runs only on this computer at :url. It cannot be reached from the internet or from other devices until OmaniAI is deployed to a server.',
@@ -275,6 +277,14 @@ const en = {
             chat: { title: 'Text assistant', description: 'Ask questions, summarize text or write content.' },
             usage: { title: 'Usage', description: "Today's usage and limits for the key's account." },
             fieldsTitle: 'Request fields',
+            responseFields: [
+                { field: 'data.reply', type: 'string', description: 'The AI reply text.' },
+                { field: 'data.truncated', type: 'boolean', description: 'true when the reply was cut because it reached the maximum length.' },
+                { field: 'data.model', type: 'string', description: 'The AI model that answered.' },
+                { field: 'usage.prompt_tokens', type: 'integer', description: 'Tokens used by your request.' },
+                { field: 'usage.completion_tokens', type: 'integer', description: 'Tokens used by the reply.' },
+                { field: 'usage.remaining_today', type: 'integer', description: 'Requests your account has left today.' },
+            ],
             columns: { field: 'Field', type: 'Type', required: 'Required', description: 'Description' },
             yes: 'Yes',
             no: 'No',
@@ -288,6 +298,8 @@ const en = {
         },
         errors: {
             title: 'Errors',
+            example:
+                '{\n  "error": {\n    "code": "validation_failed",\n    "message": "The message field is required.",\n    "details": { "message": ["The message field is required."] }\n  }\n}',
             description: 'Every error has the same JSON shape: { "error": { "code", "message", "details"? } }.',
             columns: { status: 'HTTP', code: 'Code', meaning: 'Meaning', action: 'What to do' },
             rows: [
@@ -321,6 +333,15 @@ const en = {
         },
         limits: {
             title: 'Limits',
+            note: 'A longer reply is cut and comes back with "truncated": true. The daily limit counts the website and the API together, across all your keys.',
+            labels: {
+                perMinute: 'requests per minute, per key',
+                daily: 'requests per day, per account',
+                message: 'characters per message',
+                history: 'previous messages in history',
+                reply: 'tokens per reply (max)',
+                keys: 'API keys per account',
+            },
             perMinute: ':count requests per minute per key',
             daily: ':count requests per day per account (website + API, all keys combined)',
             message: 'Message: up to :count characters',
