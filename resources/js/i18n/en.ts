@@ -10,7 +10,7 @@ const en = {
         developers: 'Developers',
         login: 'Log in',
         register: 'Get started',
-        dashboard: 'Dashboard',
+        dashboard: 'Open assistant',
         openMenu: 'Open menu',
         menu: 'Menu',
     },
@@ -176,6 +176,7 @@ const en = {
             },
         },
         modeChangeNote: 'Choosing another mode starts a new chat.',
+        hello: 'Hi, :name',
         greeting: 'How can I help you today?',
         suggestions: {
             chat: [
@@ -245,6 +246,72 @@ const en = {
         title: 'Developer guide',
         description: 'Everything you need to call OmaniAI from your own server or application.',
         onThisPage: 'On this page',
+        intro: {
+            lead: 'Use OmaniAI inside your own website, app or system.',
+            title: 'What is the API?',
+            body: 'The API is a door that lets another program talk to OmaniAI directly. Your program sends a question, OmaniAI answers, and your program shows the answer to its users — without anyone opening the OmaniAI website.',
+            diagramLabel: 'Your app sends a question to OmaniAI and gets the reply back.',
+            diagram: { app: 'Your app or website', reply: 'The reply' },
+            examplesTitle: 'Examples of what you can build:',
+            examples: [
+                'A chat assistant on your company website',
+                'Automatic summaries of reports inside your system',
+                'Writing product descriptions in your online store',
+                'A bot that answers customer questions',
+            ],
+        },
+        guide: {
+            title: 'How to start, step by step',
+            subtitle: 'Five steps. The first two are done here on the website; the rest are done by whoever programs your app.',
+            openKeys: 'Open API keys',
+            openUsage: 'Open the usage log',
+            steps: [
+                {
+                    title: 'Create an API key',
+                    description:
+                        'Open the API keys page, write a name for the key (for example "My store") and press Create. The key is like a password that lets your app use OmaniAI.',
+                },
+                {
+                    title: 'Copy the key and keep it safe',
+                    description:
+                        'The key appears once only. Copy it straight away and keep it somewhere safe. If you lose it, delete it and create a new one.',
+                },
+                {
+                    title: 'Put the key on your server',
+                    description:
+                        "Your programmer saves the key on your app's server (not inside the web page or the mobile app), so nobody else can see it.",
+                },
+                {
+                    title: 'Send a question and get the answer',
+                    description:
+                        'Your app sends the question to OmaniAI with the key, and gets the answer back in a second or two. Ready-made code is in the details below.',
+                },
+                {
+                    title: 'Follow your usage',
+                    description:
+                        'Every request appears in the usage log with its time and result. Your account has a daily limit shared by the website and the API.',
+                },
+            ],
+            picture: {
+                keysPage: 'API keys',
+                createKey: 'Create key',
+                shownOnce: 'Shown once only — copy it now',
+                question: 'What is the capital of Oman?',
+                answer: 'The capital of Oman is Muscat.',
+                usagePage: 'Usage today',
+            },
+        },
+        details: {
+            title: 'Details for programmers',
+            subtitle: 'Open the part you need. Each part has ready-to-copy code.',
+            connect: 'Address and key',
+            connectHint: 'Where to send requests and how to add the key.',
+            chat: 'Send a question',
+            usage: 'Check usage',
+            errorsHint: 'What each error means and what to do.',
+            limitsHint: 'How many requests you can send.',
+            securityHint: 'How to keep your key safe.',
+        },
         localNote: 'Local only for now: the API works on this computer and cannot be reached from the internet until OmaniAI is deployed.',
         localBanner: {
             title: 'Local only (localhost)',

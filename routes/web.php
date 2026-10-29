@@ -18,9 +18,8 @@ Route::post('locale/{locale}', LocaleController::class)
 
 // Product areas require a verified email (needed before issuing API keys later).
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    // The old dashboard page was removed; the name stays so sign-in and old links still land somewhere useful.
+    Route::get('dashboard', fn () => redirect()->route('assistant'))->name('dashboard');
 
     Route::get('developers', DeveloperController::class)->name('developers');
     Route::get('usage', [UsageLogController::class, 'index'])->name('usage');

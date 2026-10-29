@@ -20,6 +20,8 @@ export interface NavItem {
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Other pages that belong to this item and keep it highlighted. */
+    alsoActiveOn?: string[];
 }
 
 export interface SharedData {

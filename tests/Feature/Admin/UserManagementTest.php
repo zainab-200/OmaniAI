@@ -134,11 +134,11 @@ class UserManagementTest extends TestCase
     public function test_already_logged_in_user_is_kicked_out_after_suspension()
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->get('/dashboard')->assertOk();
+        $this->actingAs($user)->get('/assistant')->assertOk();
 
         $user->forceFill(['suspended_at' => now()])->save();
 
-        $this->actingAs($user)->get('/dashboard')->assertRedirect(route('login'));
+        $this->actingAs($user)->get('/assistant')->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
@@ -197,10 +197,10 @@ class UserManagementTest extends TestCase
 
     public function test_is_admin_flag_is_shared_with_the_frontend()
     {
-        $this->actingAs($this->admin())->get('/dashboard')
+        $this->actingAs($this->admin())->get('/assistant')
             ->assertInertia(fn (Assert $page) => $page->where('auth.isAdmin', true));
 
-        $this->actingAs(User::factory()->create())->get('/dashboard')
+        $this->actingAs(User::factory()->create())->get('/assistant')
             ->assertInertia(fn (Assert $page) => $page->where('auth.isAdmin', false));
     }
 }

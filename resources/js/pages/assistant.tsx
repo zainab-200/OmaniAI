@@ -1,32 +1,19 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import ChatMarkdown from '@/components/chat-markdown';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { format, useLocale } from '@/hooks/use-locale';
 import AppLayout from '@/layouts/app-layout';
-import {
-    type ChatMessage,
-    type Conversation,
-    type Source,
-    type Task,
-    clearConversations,
-    isSource,
-    loadConversations,
-    newId,
-    saveConversations,
-    titleFrom,
-} from '@/lib/chat-storage';
+import { type ChatMessage, type Conversation, type Source, type Task, isSource, newId, titleFrom } from '@/lib/chat-storage';
+import { activeChatId, setActiveChat, setBusy, updateConversations, useChats } from '@/lib/chat-store';
 import { ACCEPT_ATTRIBUTE, ImagePrepError, type PreparedImage, prepareImage } from '@/lib/image-prep';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -40,19 +27,13 @@ import {
     Globe,
     LoaderCircle,
     MessageSquareText,
-    MoreHorizontal,
-    PanelLeft,
     Paperclip,
     PenLine,
-    Pencil,
     Plus,
     RotateCcw,
-    Search,
-    SquarePen,
-    Trash2,
     X,
 } from 'lucide-react';
-import { FormEventHandler, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEventHandler, KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 interface AssistantProps {
     configured: boolean;
@@ -77,19 +58,6 @@ function xsrfToken(): string {
     return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
 }
 
-type Group = 'today' | 'yesterday' | 'week' | 'older';
-
-function groupOf(timestamp: number): Group {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const day = 24 * 60 * 60 * 1000;
-
-    if (timestamp >= startOfToday.getTime()) return 'today';
-    if (timestamp >= startOfToday.getTime() - day) return 'yesterday';
-    if (timestamp >= startOfToday.getTime() - 7 * day) return 'week';
-    return 'older';
-}
-
 export default function Assistant({
     configured,
     dailyLimit,
@@ -101,15 +69,15 @@ export default function Assistant({
     imagesAvailable,
     maxImageBytes,
 }: AssistantProps) {
-    const { t, dir } = useLocale();
+    const { t } = useLocale();
     const ta = t.assistant;
     const th = ta.history;
-    const userId = usePage<SharedData>().props.auth.user.id;
+    const user = usePage<SharedData>().props.auth.user;
+    const userId = user.id;
+    const firstName = user.name.trim().split(/\s+/)[0];
 
-    const [conversations, setConversations] = useState<Conversation[]>([]);
-    const [loaded, setLoaded] = useState(false);
-    const [storageFailed, setStorageFailed] = useState(false);
-    const [activeId, setActiveId] = useState<string | null>(null);
+    // Chats are shared with the side menu (listed under "Text assistant"); see lib/chat-store.ts.
+    const { conversations, activeId, storageFailed } = useChats(userId);
     const [draftTask, setDraftTask] = useState<Task>('chat');
 
     const [input, setInput] = useState('');
@@ -125,12 +93,6 @@ export default function Assistant({
     const [webSearch, setWebSearch] = useState(false);
     // What the waiting line says: reading a linked page, searching the web, or just thinking.
     const [activity, setActivity] = useState<'thinking' | 'searching' | 'reading'>('thinking');
-
-    const [query, setQuery] = useState('');
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [editingTitle, setEditingTitle] = useState('');
-    const [mobileListOpen, setMobileListOpen] = useState(false);
-    const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
     const endRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -161,16 +123,11 @@ export default function Assistant({
         }
     };
 
-    // Load this account's chats from the browser once (never from the server).
+    // While a reply is on its way, the side menu waits before switching chats.
     useEffect(() => {
-        setConversations(loadConversations(userId));
-        setLoaded(true);
-    }, [userId]);
-
-    // Save after every change, but only once the first load has happened.
-    useEffect(() => {
-        if (loaded) setStorageFailed(!saveConversations(userId, conversations));
-    }, [conversations, loaded, userId]);
+        setBusy(sending);
+        return () => setBusy(false);
+    }, [sending]);
 
     useEffect(() => {
         endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -184,35 +141,16 @@ export default function Assistant({
         el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
     }, [input]);
 
-    const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return q ? conversations.filter((c) => c.title.toLowerCase().includes(q)) : conversations;
-    }, [conversations, query]);
-
-    const grouped = useMemo(() => {
-        const groups: Record<Group, Conversation[]> = { today: [], yesterday: [], week: [], older: [] };
-        filtered.forEach((c) => groups[groupOf(c.updatedAt)].push(c));
-        return (Object.keys(groups) as Group[]).filter((g) => groups[g].length > 0).map((g) => ({ key: g, items: groups[g] }));
-    }, [filtered]);
-
     const updateMessages = (id: string, change: (messages: ChatMessage[]) => ChatMessage[]) => {
-        setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, messages: change(c.messages), updatedAt: Date.now() } : c)));
+        updateConversations((prev) => prev.map((c) => (c.id === id ? { ...c, messages: change(c.messages), updatedAt: Date.now() } : c)));
     };
 
     const startNewChat = (nextTask: Task = task) => {
         if (sending) return;
-        setActiveId(null);
+        setActiveChat(null);
         setDraftTask(nextTask);
         setError(null);
-        setMobileListOpen(false);
         textareaRef.current?.focus();
-    };
-
-    const openChat = (id: string) => {
-        if (sending) return;
-        setActiveId(id);
-        setError(null);
-        setMobileListOpen(false);
     };
 
     const chooseTask = (next: Task) => {
@@ -284,8 +222,8 @@ export default function Assistant({
         if (!id) {
             id = newId();
             const created: Conversation = { id, title: titleFrom(text || ta.imageTitle), task, messages: [], updatedAt: Date.now() };
-            setConversations((prev) => [created, ...prev]);
-            setActiveId(id);
+            updateConversations((prev) => [created, ...prev]);
+            setActiveChat(id);
         }
 
         const userMessage: ChatMessage = { id: newId(), role: 'user', content: text, ...(image ? { image: image.thumb } : {}) };
@@ -308,8 +246,8 @@ export default function Assistant({
             setAttachment(image);
             if (isNew) {
                 const failedId = id;
-                setConversations((prev) => prev.filter((c) => c.id !== failedId));
-                setActiveId(null);
+                updateConversations((prev) => prev.filter((c) => c.id !== failedId));
+                if (activeChatId() === failedId) setActiveChat(null);
             } else {
                 updateMessages(id, (m) => m.filter((message) => message.id !== userMessage.id));
             }
@@ -366,149 +304,6 @@ export default function Assistant({
             // Clipboard can be blocked by the browser; nothing else to do.
         }
     };
-
-    const startRename = (c: Conversation) => {
-        setEditingId(c.id);
-        setEditingTitle(c.title);
-    };
-
-    const finishRename = () => {
-        const title = editingTitle.trim();
-        if (editingId && title) {
-            setConversations((prev) => prev.map((c) => (c.id === editingId ? { ...c, title: title.slice(0, 80) } : c)));
-        }
-        setEditingId(null);
-    };
-
-    const remove = (id: string) => {
-        if (sending && id === activeId) return;
-        setConversations((prev) => prev.filter((c) => c.id !== id));
-        if (id === activeId) setActiveId(null);
-    };
-
-    const removeAll = () => {
-        clearConversations(userId);
-        setConversations([]);
-        setActiveId(null);
-        setConfirmClearOpen(false);
-        setMobileListOpen(false);
-    };
-
-    const chatList = (
-        <div className="flex h-full min-h-0 flex-col gap-3">
-            <Button variant="outline" className="justify-start" onClick={() => startNewChat()} disabled={sending}>
-                <SquarePen />
-                {ta.newChat}
-            </Button>
-
-            <label className="relative block">
-                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
-                <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={th.search}
-                    aria-label={th.search}
-                    className="bg-muted placeholder:text-muted-foreground focus-visible:ring-ring h-9 w-full rounded-xl ps-9 pe-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
-                />
-            </label>
-
-            <nav aria-label={th.title} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-                {conversations.length === 0 && <p className="text-muted-foreground px-2 py-6 text-center text-sm">{th.empty}</p>}
-                {conversations.length > 0 && filtered.length === 0 && (
-                    <p className="text-muted-foreground px-2 py-6 text-center text-sm">{th.noResults}</p>
-                )}
-
-                {grouped.map((group) => (
-                    <div key={group.key} className="mb-3">
-                        <p className="text-muted-foreground px-2 pb-1 text-xs font-medium">{th.groups[group.key]}</p>
-                        <ul className="space-y-0.5">
-                            {group.items.map((c) => {
-                                const Icon = taskIcons[c.task];
-                                const isActive = c.id === activeId;
-
-                                return (
-                                    <li key={c.id} className="group/item relative">
-                                        {editingId === c.id ? (
-                                            <input
-                                                autoFocus
-                                                dir="auto"
-                                                value={editingTitle}
-                                                onChange={(e) => setEditingTitle(e.target.value)}
-                                                onBlur={finishRename}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') finishRename();
-                                                    if (e.key === 'Escape') setEditingId(null);
-                                                }}
-                                                aria-label={th.rename}
-                                                className="border-input bg-card focus-visible:ring-ring h-9 w-full rounded-lg border px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-                                            />
-                                        ) : (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openChat(c.id)}
-                                                    aria-current={isActive ? 'page' : undefined}
-                                                    className={cn(
-                                                        'flex h-9 w-full items-center gap-2 rounded-lg ps-2 pe-8 text-start text-sm transition-colors',
-                                                        isActive ? 'bg-accent font-medium' : 'hover:bg-accent/70',
-                                                    )}
-                                                >
-                                                    <Icon className="text-muted-foreground size-4 shrink-0" />
-                                                    <span dir="auto" className="truncate">
-                                                        {c.title}
-                                                    </span>
-                                                </button>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <button
-                                                            type="button"
-                                                            aria-label={ta.options}
-                                                            className="text-muted-foreground hover:text-foreground absolute end-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-opacity data-[state=open]:opacity-100 lg:opacity-0 lg:group-hover/item:opacity-100 lg:focus-visible:opacity-100"
-                                                        >
-                                                            <MoreHorizontal className="size-4" />
-                                                        </button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onSelect={() => startRename(c)}>
-                                                            <Pencil />
-                                                            {th.rename}
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem
-                                                            onSelect={() => remove(c.id)}
-                                                            className="text-destructive focus:text-destructive"
-                                                        >
-                                                            <Trash2 />
-                                                            {th.delete}
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </>
-                                        )}
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                ))}
-            </nav>
-
-            <div className="space-y-2 border-t pt-3">
-                <p className="text-muted-foreground text-xs leading-relaxed">{ta.historyNote}</p>
-                {conversations.length > 0 && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:text-destructive w-full justify-start"
-                        onClick={() => setConfirmClearOpen(true)}
-                    >
-                        <Trash2 />
-                        {th.deleteAll}
-                    </Button>
-                )}
-            </div>
-        </div>
-    );
 
     const composer = (
         <form
@@ -684,28 +479,7 @@ export default function Assistant({
             <Head title={ta.pageTitle} />
 
             <div className="flex h-[calc(100svh-4rem)] min-h-0 md:h-[calc(100svh-5rem)]">
-                {/* Chat list: a column on large screens, a sheet on small ones. */}
-                <aside className="bg-sand/60 hidden w-72 shrink-0 border-e p-3 lg:block">{chatList}</aside>
-                <Sheet open={mobileListOpen} onOpenChange={setMobileListOpen}>
-                    <SheetContent side={dir === 'rtl' ? 'right' : 'left'} dir={dir} className="flex w-80 flex-col p-4 pt-12">
-                        <SheetTitle className="sr-only">{th.title}</SheetTitle>
-                        {chatList}
-                    </SheetContent>
-                </Sheet>
-
                 <section className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex items-center gap-2 px-3 pt-3 lg:hidden">
-                        <Button variant="ghost" size="icon" onClick={() => setMobileListOpen(true)} aria-label={th.open}>
-                            <PanelLeft className="rtl:-scale-x-100" />
-                        </Button>
-                        <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-medium">
-                            {active?.title ?? ta.newChat}
-                        </span>
-                        <Button variant="ghost" size="icon" onClick={() => startNewChat()} disabled={sending} aria-label={ta.newChat}>
-                            <SquarePen />
-                        </Button>
-                    </div>
-
                     {!configured && (
                         <div
                             role="alert"
@@ -728,7 +502,10 @@ export default function Assistant({
                                 <div className="bg-primary text-primary-foreground mx-auto mb-4 flex size-12 items-center justify-center rounded-[0.9rem] shadow-sm">
                                     <AppLogoIcon className="size-7 fill-current" />
                                 </div>
-                                <h1 className="text-2xl font-semibold sm:text-3xl">{ta.greeting}</h1>
+                                <p className="from-primary bg-gradient-to-l to-[#af52de] bg-clip-text text-2xl font-semibold text-transparent sm:text-3xl ltr:bg-gradient-to-r">
+                                    {format(ta.hello, { name: firstName })}
+                                </p>
+                                <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">{ta.greeting}</h1>
                                 <p className="text-muted-foreground mt-2 text-sm">{mode.empty}</p>
                             </div>
 
@@ -750,6 +527,8 @@ export default function Assistant({
                                     </button>
                                 ))}
                             </div>
+
+                            <p className="text-muted-foreground max-w-md text-center text-xs">{ta.historyNote}</p>
                         </div>
                     ) : (
                         <>
@@ -879,21 +658,6 @@ export default function Assistant({
                     )}
                 </section>
             </div>
-
-            <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
-                <DialogContent>
-                    <DialogTitle>{th.deleteAllTitle}</DialogTitle>
-                    <DialogDescription>{th.deleteAllBody}</DialogDescription>
-                    <DialogFooter className="gap-2">
-                        <DialogClose asChild>
-                            <Button variant="secondary">{th.cancel}</Button>
-                        </DialogClose>
-                        <Button variant="destructive" onClick={removeAll}>
-                            {th.confirm}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </AppLayout>
     );
 }

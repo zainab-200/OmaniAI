@@ -69,7 +69,10 @@ export default function Usage({ logs, filters, summary }: UsageProps) {
     const { t } = useLocale();
     const tu = t.usageLog;
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: tu.pageTitle, href: '/usage' }];
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: t.docs.pageTitle, href: '/developers' },
+        { title: tu.pageTitle, href: '/usage' },
+    ];
 
     const setFilter = (key: 'channel' | 'status', value: string | null) => {
         const next = { ...filters, [key]: value };

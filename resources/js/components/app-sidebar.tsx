@@ -1,11 +1,12 @@
+import { NavChats } from '@/components/nav-chats';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
+import { SidebarProfile } from '@/components/sidebar-profile';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { useLocale } from '@/hooks/use-locale';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Activity, BarChart3, Code2, House, LayoutGrid, MessageSquareText, Users } from 'lucide-react';
+import { BarChart3, Code2, House, MessageSquareText, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -14,11 +15,6 @@ export function AppSidebar() {
 
     const mainNavItems: NavItem[] = [
         {
-            title: t.shell.nav.dashboard,
-            url: '/dashboard',
-            icon: LayoutGrid,
-        },
-        {
             title: t.shell.nav.assistant,
             url: '/assistant',
             icon: MessageSquareText,
@@ -26,12 +22,9 @@ export function AppSidebar() {
         {
             title: t.shell.nav.developers,
             url: '/developers',
+            // The usage log now lives under the developers section.
+            alsoActiveOn: ['/usage'],
             icon: Code2,
-        },
-        {
-            title: t.shell.nav.usage,
-            url: '/usage',
-            icon: Activity,
         },
     ];
 
@@ -63,22 +56,22 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
+                            <Link href="/assistant" prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
+                <SidebarProfile />
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain label={t.shell.sections.platform} items={mainNavItems} />
+                <NavMain label={t.shell.sections.platform} items={mainNavItems} sub={{ '/assistant': <NavChats /> }} />
                 {auth.isAdmin && <NavMain label={t.shell.sections.admin} items={adminNavItems} />}
             </SidebarContent>
 
             <SidebarFooter>
                 <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
             </SidebarFooter>
         </Sidebar>
     );
