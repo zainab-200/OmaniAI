@@ -512,8 +512,8 @@
   .icon-float    icons bob gently; .icon-pop for icons that react on hover.
 */
 .anim-rise {
-    animation: rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(var(--i, 0) * 110ms);
+    animation: rise-in 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 220ms);
 }
 
 [data-reveal]:not(.is-visible) {
@@ -521,8 +521,8 @@
 }
 
 [data-reveal='rise'].is-visible {
-    animation: rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(var(--i, 0) * 110ms);
+    animation: rise-in 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 220ms);
 }
 
 [data-reveal='train'] {
@@ -536,17 +536,22 @@
 }
 
 [data-reveal='train'].is-visible {
-    animation: train-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--i, 0) * 140ms);
+    animation: train-in 1.6s cubic-bezier(0.25, 1, 0.5, 1) both;
+    animation-delay: calc(var(--i, 0) * 260ms);
 }
 
+/* Slow and soft: fades in from a blur while drifting up, then settles. */
 @keyframes rise-in {
-    from {
+    0% {
         opacity: 0;
-        transform: translateY(18px);
-        filter: blur(4px);
+        transform: translateY(28px) scale(0.98);
+        filter: blur(10px);
     }
-    to {
+    55% {
+        opacity: 1;
+        filter: blur(0);
+    }
+    100% {
         opacity: 1;
         transform: none;
         filter: none;
@@ -558,13 +563,17 @@
     0% {
         opacity: 0;
         transform: translateX(var(--train-from)) skewX(var(--train-tilt));
+        filter: blur(6px);
     }
-    60% {
+    40% {
         opacity: 1;
-        transform: translateX(calc(var(--train-from) / -12)) skewX(0deg);
+        filter: blur(0);
     }
-    80% {
-        transform: translateX(calc(var(--train-from) / 40));
+    70% {
+        transform: translateX(calc(var(--train-from) / -20)) skewX(0deg);
+    }
+    88% {
+        transform: translateX(calc(var(--train-from) / 80));
     }
     100% {
         opacity: 1;
@@ -613,11 +622,56 @@
 /* Cards lift a little under the pointer. */
 .card-lift {
     transition:
-        transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-        box-shadow 0.35s ease;
+        transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.6s ease;
 }
 
 .card-lift:hover {
     transform: translateY(-4px);
     box-shadow: 0 14px 34px -12px color-mix(in oklab, var(--brand-2) 35%, transparent);
+}
+
+/*
+  A path between two steps with a dot travelling along it (home page "connect your app").
+  inset-inline-start makes the dot follow the reading direction in Arabic and English.
+*/
+.flow-line {
+    position: relative;
+    height: 2px;
+    min-width: 1.5rem;
+    flex: 1;
+    border-radius: 9999px;
+    background: var(--border);
+}
+
+.flow-line::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 0;
+    width: 10px;
+    height: 10px;
+    margin-top: -5px;
+    border-radius: 9999px;
+    background-image: linear-gradient(120deg, var(--brand-1), var(--brand-2), var(--brand-3));
+    box-shadow: 0 0 10px color-mix(in oklab, var(--brand-2) 60%, transparent);
+    animation: flow-dot 1.8s ease-in-out infinite;
+    animation-delay: var(--flow-delay, 0s);
+}
+
+@keyframes flow-dot {
+    0% {
+        inset-inline-start: 0%;
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        inset-inline-start: calc(100% - 10px);
+        opacity: 0;
+    }
 }

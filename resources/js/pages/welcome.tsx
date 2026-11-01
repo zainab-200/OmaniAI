@@ -6,15 +6,12 @@ import { Button } from '@/components/ui/button';
 import { useLocale } from '@/hooks/use-locale';
 import { groupItems, serviceGroupKeys, serviceGroups } from '@/lib/services';
 import { Head, Link } from '@inertiajs/react';
-import { Code2, Gauge, LayoutGrid, Lock, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
+import { Activity, Code2, Gauge, KeyRound, LayoutGrid, Lock, MessageSquareText, ShieldCheck, Smartphone, Sparkles, UserPlus } from 'lucide-react';
 
 const stepIcons = [UserPlus, LayoutGrid, Sparkles];
 const securityIcons = [Lock, ShieldCheck, Gauge];
 
-const curlExample = `curl -X POST "http://127.0.0.1:8000/api/v1/ai/chat" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"message": "Summarize this text..."}'`;
+const developerIcons = [KeyRound, Code2, Activity];
 
 function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
     return (
@@ -188,31 +185,81 @@ export default function Welcome() {
                         </div>
                     </section>
 
-                    {/* Developers */}
+                    {/* Developers: how an app talks to OmaniAI, as a picture instead of code */}
                     <section id="developers" className="scroll-mt-16 py-20 sm:py-28">
                         <div data-reveal="rise" className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
                             <div>
                                 <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">{t.developers.title}</h2>
-                                <p className="text-muted-foreground mt-4 text-lg">{t.developers.subtitle}</p>
-                                <ul className="mt-6 space-y-3">
-                                    {t.developers.points.map((point) => (
-                                        <li key={point} className="flex items-center gap-3">
-                                            <span className="bg-primary size-1.5 shrink-0 rounded-full" />
-                                            <span>{point}</span>
-                                        </li>
-                                    ))}
+                                <p className="text-muted-foreground mt-4 text-lg leading-relaxed">{t.developers.subtitle}</p>
+                                <ul className="mt-6 space-y-4">
+                                    {t.developers.points.map((point, index) => {
+                                        const Icon = developerIcons[index];
+                                        return (
+                                            <li key={point} className="flex items-start gap-3">
+                                                <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
+                                                    <Icon className="size-[18px]" />
+                                                </span>
+                                                <span className="pt-1.5">{point}</span>
+                                            </li>
+                                        );
+                                    })}
                                 </ul>
+                                <Button asChild variant="outline" className="mt-8">
+                                    <Link href={route('developers')}>
+                                        <Code2 />
+                                        {t.developers.cta}
+                                    </Link>
+                                </Button>
                             </div>
 
-                            <div className="min-w-0 overflow-hidden rounded-3xl border bg-zinc-950 text-zinc-100 shadow-2xl">
-                                <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-                                    <span className="font-mono text-xs text-zinc-400">POST /api/v1/ai/chat</span>
-                                    <StatusBadge status="testing" />
+                            <div className="bg-card min-w-0 space-y-6 rounded-3xl border p-5 shadow-[0_8px_40px_-12px_rgb(0_0_0/0.25)] sm:p-7">
+                                {/* Your app -> OmaniAI -> the reply, with a dot travelling along the path */}
+                                <div className="flex items-center gap-2" role="img" aria-label={t.developers.flowLabel}>
+                                    <div className="flex w-20 shrink-0 flex-col items-center gap-2 text-center">
+                                        <span className="bg-muted flex size-12 items-center justify-center rounded-2xl">
+                                            <Smartphone className="size-6" />
+                                        </span>
+                                        <span className="text-xs font-medium">{t.developers.flow.app}</span>
+                                    </div>
+                                    <span className="flow-line" />
+                                    <div className="flex w-20 shrink-0 flex-col items-center gap-2 text-center">
+                                        <span className="anim-glow bg-sunset flex size-12 items-center justify-center rounded-2xl text-white">
+                                            <AppLogoIcon className="size-7 fill-current" />
+                                        </span>
+                                        <span className="text-xs font-medium">OmaniAI</span>
+                                    </div>
+                                    <span className="flow-line" style={{ '--flow-delay': '0.9s' } as React.CSSProperties} />
+                                    <div className="flex w-20 shrink-0 flex-col items-center gap-2 text-center">
+                                        <span className="bg-muted flex size-12 items-center justify-center rounded-2xl">
+                                            <MessageSquareText className="size-6" />
+                                        </span>
+                                        <span className="text-xs font-medium">{t.developers.flow.reply}</span>
+                                    </div>
                                 </div>
-                                <pre dir="ltr" className="overflow-x-auto p-4 text-start text-sm leading-relaxed">
-                                    <code>{curlExample}</code>
-                                </pre>
-                                <p className="border-t border-white/10 px-4 py-3 text-xs text-zinc-400">{t.developers.notice}</p>
+
+                                {/* A real-looking exchange */}
+                                <div className="space-y-3">
+                                    <div>
+                                        <p className="text-muted-foreground mb-1.5 text-xs">{t.developers.example.askLabel}</p>
+                                        <p className="bg-muted w-fit rounded-2xl px-4 py-2.5 text-sm">{t.developers.example.question}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-muted-foreground mb-1.5 text-xs">{t.developers.example.answerLabel}</p>
+                                        <ul className="bg-sunset-soft space-y-1.5 rounded-2xl border px-4 py-3 text-sm">
+                                            {t.developers.example.answer.map((line) => (
+                                                <li key={line} className="flex gap-2">
+                                                    <span className="bg-primary mt-2 size-1.5 shrink-0 rounded-full" />
+                                                    {line}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 border-t pt-4 text-xs">
+                                    <StatusBadge status="testing" />
+                                    <span>{t.developers.notice}</span>
+                                </div>
                             </div>
                         </div>
                     </section>

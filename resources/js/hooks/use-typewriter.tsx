@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * Shows `text` a few characters at a time, like typing, when `enabled` is true.
- * The whole reply takes at most ~2.5 s however long it is, and appears at once
+ * The whole reply takes at most ~4.5 s however long it is, and appears at once
  * when "reduce motion" is turned on.
  */
 export function useTypewriter(text: string, enabled: boolean): { shown: string; typing: boolean } {
@@ -16,7 +16,7 @@ export function useTypewriter(text: string, enabled: boolean): { shown: string; 
         }
 
         setLength(0);
-        const totalMs = Math.min(2500, Math.max(500, text.length * 12));
+        const totalMs = Math.min(4500, Math.max(900, text.length * 22));
         const start = performance.now();
         let frame = 0;
 

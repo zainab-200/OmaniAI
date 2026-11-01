@@ -93,10 +93,23 @@ const en = {
         ],
     },
     developers: {
-        title: 'Built for developers',
-        subtitle: 'Call OmaniAI from any language with a simple HTTPS request.',
-        notice: 'In testing — runs only locally (localhost) for now and is not deployed yet. Sign in and open Developers for the full guide.',
-        points: ['Versioned endpoints under /api/v1', 'Bearer API keys you control', 'Predictable JSON responses and errors'],
+        title: 'Connect OmaniAI to your app',
+        subtitle: 'Your program sends a question and OmaniAI sends the answer back in seconds — nobody has to open our website.',
+        notice: 'In testing — it runs on this computer only for now and is not online yet.',
+        points: [
+            'A key for each app, which you create and cancel yourself.',
+            'Works with any programming language: PHP, Python, JavaScript and more.',
+            'Follow every request and how many you have left today.',
+        ],
+        cta: 'See how to start',
+        flowLabel: 'Your app sends a question to OmaniAI and gets the reply back.',
+        flow: { app: 'Your app', reply: 'The reply' },
+        example: {
+            askLabel: 'Your app asks:',
+            question: 'Summarize the sales report in 3 points',
+            answerLabel: 'OmaniAI replies:',
+            answer: ['Sales rose 12% over last month.', 'Dates are the best-selling product.', 'Thursday is the best day for sales.'],
+        },
     },
     cta: {
         title: 'Be among the first to use OmaniAI',
